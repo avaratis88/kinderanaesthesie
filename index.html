@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kinderanästhesie-Rechner</title>
+<meta name="claude:search" content="Ein Rechner für die Kinderanästhesie im Handyformat. Man gibt Alter und Gewicht ein und bekommt Tubusgrößen, Medikamentendosen in mg und ml, Notfalldosen, Infusionen, Perfusorraten und Regionalanästhesie-Volumina. Reiter unten wie bei einer iPhone-App, petrolfarbene Akzente, Farbstreifen nach Spritzenetiketten. Auch bekannt als Kitteltaschenkarte oder Dosierungsrechner.">
+<meta name="description" content="Gewichtsbasierter Rechner für Kinderanästhesie: Atemweg, Medikamente, Notfall, Infusion, Regionalanästhesie.">
+<meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121416" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="KinderAnä">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="patient" id="patient">
+  <div class="patient-row">
+    <label class="field">
+      <span class="field-label">Alter</span>
+      <span class="field-box">
+        <input id="ageY" type="number" inputmode="numeric" min="0" max="18" step="1" placeholder="–" aria-label="Alter in Jahren">
+        <span class="unit">J</span>
+        <input id="ageM" type="number" inputmode="numeric" min="0" max="11" step="1" placeholder="–" aria-label="zusätzliche Monate">
+        <span class="unit">Mon</span>
+      </span>
+    </label>
+    <label class="field">
+      <span class="field-label">Gewicht</span>
+      <span class="field-box">
+        <input id="weight" type="number" inputmode="decimal" min="0.5" max="150" step="0.1" placeholder="–" aria-label="Gewicht in Kilogramm">
+        <span class="unit">kg</span>
+      </span>
+    </label>
+    <button class="reset" id="reset" type="button" aria-label="Eingaben zurücksetzen">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>
+    </button>
+  </div>
+  <p class="status" id="status" aria-live="polite">Alter und/oder Gewicht eingeben.</p>
+</header>
+
+<main id="main">
+  <section class="view" id="view-einleitung" data-view="einleitung"></section>
+  <section class="view" id="view-atemweg" data-view="atemweg" hidden></section>
+  <section class="view" id="view-medikamente" data-view="medikamente" hidden></section>
+  <section class="view" id="view-notfall" data-view="notfall" hidden></section>
+  <section class="view" id="view-infusion" data-view="infusion" hidden></section>
+  <section class="view" id="view-regional" data-view="regional" hidden></section>
+  <footer class="disclaimer">
+    <strong>Hinweis:</strong> Kein Medizinprodukt. Vor jeder Gabe Dosis, Konzentration und Patient prüfen.
+  </footer>
+</main>
+
+<nav class="tabbar" aria-label="Bereiche">
+  <button data-tab="einleitung" class="active" aria-current="page" aria-label="Ein- und Ausleitung">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M12 3v3M8 6h8l-1 15H9z M10 11h4M10 15h4"/></svg><span>Ein-/Ausl.</span></button>
+  <button data-tab="atemweg">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v7a4 4 0 0 0 8 0V3M12 14v7M8 21h8"/></svg><span>Atemweg</span></button>
+  <button data-tab="medikamente">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2l4 4M17 7l3-3M19 9 8.7 19.3a1 1 0 0 1-1.4 0l-2.6-2.6a1 1 0 0 1 0-1.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/></svg><span>Medikamente</span></button>
+  <button data-tab="notfall">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>Notfall</span></button>
+  <button data-tab="infusion">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.6-6 11.3a6 6 0 0 0 12 0c0-4.7-6-11.3-6-11.3z"/></svg><span>Infusion</span></button>
+  <button data-tab="regional">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M7 7h10M7 12h10M7 17h10"/></svg><span>Regional</span></button>
+</nav>
+
+<dialog id="concDialog">
+  <form method="dialog" class="dlg">
+    <h3 id="concTitle">Konzentration</h3>
+    <p class="dlg-sub" id="concSub"></p>
+    <label class="dlg-field"><input id="concInput" type="number" inputmode="decimal" step="any" min="0"><span id="concUnit"></span></label>
+    <div class="dlg-actions">
+      <button value="default" class="btn-ghost" id="concDefault">Standard</button>
+      <button value="cancel" class="btn-ghost">Abbrechen</button>
+      <button value="ok" class="btn-primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
