@@ -248,3 +248,95 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .gl-card { display: block; color: var(--muted); margin-top: 2px; }
 .tile-sub .gl-badge { font-size: 9.5px; }
 .pump-head { font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 10px 14px 2px; border-top: 1px solid var(--border); }
+
+/* ===== Farbe & Tiefe (v13) ===== */
+:root {
+  --bg: #eef1f3;
+  --border: #d5dade;
+  --shadow: 0 1px 2px rgba(16,24,32,.06), 0 4px 14px rgba(16,24,32,.07);
+  --c-einleitung: #0f6e78;
+  --c-atemweg: #2160b0;
+  --c-medikamente: #6a45b8;
+  --c-notfall: #b3261e;
+  --c-infusion: #2c7a3a;
+  --c-regional: #9a5800;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1214;
+    --surface: #1d2125;
+    --border: #353b41;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.35);
+    --c-einleitung: #5cc4cc;
+    --c-atemweg: #82b2f2;
+    --c-medikamente: #b9a3f2;
+    --c-notfall: #ff8a80;
+    --c-infusion: #80d48d;
+    --c-regional: #f0b45a;
+  }
+}
+/* Sektionsfarbe je Reiter */
+#view-einleitung { --sec: var(--c-einleitung); }
+#view-atemweg { --sec: var(--c-atemweg); }
+#view-medikamente { --sec: var(--c-medikamente); }
+#view-notfall { --sec: var(--c-notfall); }
+#view-infusion { --sec: var(--c-infusion); }
+#view-regional { --sec: var(--c-regional); }
+.view {
+  --accent: var(--sec);
+  --accent-soft: color-mix(in srgb, var(--sec) 13%, var(--surface));
+}
+
+/* Kopfbereich */
+.patient {
+  background: color-mix(in srgb, var(--c-einleitung) 9%, color-mix(in srgb, var(--bg) 90%, transparent));
+  border-bottom: 1px solid color-mix(in srgb, var(--c-einleitung) 25%, var(--border));
+  box-shadow: 0 2px 10px rgba(16,24,32,.06);
+}
+.field-label { color: var(--c-einleitung); }
+.field-box { border-width: 1.5px; box-shadow: var(--shadow); }
+.reset { box-shadow: var(--shadow); }
+
+/* Überschriften mit Farbmarke */
+.view h2 { color: var(--sec); display: flex; align-items: center; gap: 8px; }
+.view h2::before {
+  content: ""; width: 4px; height: 14px; border-radius: 2px; background: var(--sec); flex: none;
+}
+
+/* Karten & Kacheln abgesetzt */
+.card, .tile, .table-wrap { box-shadow: var(--shadow); border-color: var(--border); }
+.view .card { border-top: 3px solid var(--sec); }
+.view .card.empty { border-top-width: 1px; border-top-color: var(--border); }
+.view .tile {
+  border-left: 4px solid var(--sec);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 7%, var(--surface)), var(--surface) 70%);
+}
+.tile-label { color: color-mix(in srgb, var(--sec, var(--muted)) 75%, var(--muted)); }
+.row:nth-child(even) { background: color-mix(in srgb, var(--sec, var(--surface-2)) 4%, var(--surface)); }
+.row-value { color: var(--text); }
+
+/* Eingaben & Chips */
+.search { box-shadow: var(--shadow); border-width: 1.5px; }
+.chip { box-shadow: 0 1px 2px rgba(16,24,32,.06); }
+.view .chip.active { background: var(--sec); border-color: var(--sec); color: #fff; }
+@media (prefers-color-scheme: dark) { .view .chip.active { color: #111416; } }
+.seg { border: 1px solid var(--border); }
+.view .seg button.active { color: var(--sec); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.pump-head { color: var(--sec); background: color-mix(in srgb, var(--sec) 6%, var(--surface)); }
+.ind-title { color: var(--sec); }
+
+/* Notfall-Callout kräftiger */
+.callout { border-left: 4px solid var(--warn); box-shadow: var(--shadow); }
+
+/* Tab-Leiste: aktive Farbe je Reiter */
+.tabbar { box-shadow: 0 -2px 12px rgba(16,24,32,.07); }
+.tabbar button { position: relative; }
+.tabbar button.active::before {
+  content: ""; position: absolute; top: -6px; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: currentColor;
+}
+.tabbar button[data-tab=einleitung].active { color: var(--c-einleitung); }
+.tabbar button[data-tab=atemweg].active { color: var(--c-atemweg); }
+.tabbar button[data-tab=medikamente].active { color: var(--c-medikamente); }
+.tabbar button[data-tab=notfall].active { color: var(--c-notfall); }
+.tabbar button[data-tab=infusion].active { color: var(--c-infusion); }
+.tabbar button[data-tab=regional].active { color: var(--c-regional); }
