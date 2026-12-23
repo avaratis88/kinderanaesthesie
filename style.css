@@ -1,10 +1,10 @@
 :root {
-  --bg: #f4f3ef;
+  --bg: #eef1f3;
   --surface: #ffffff;
-  --surface-2: #ecebe6;
-  --border: #dedcd5;
+  --surface-2: #e8ebee;
+  --border: #d5dade;
   --text: #1c1d1f;
-  --muted: #6b6c70;
+  --muted: #54585d;
   --accent: #0f6e78;
   --accent-soft: #dcecec;
   --warn: #a2470f;
@@ -13,26 +13,16 @@
   --danger-soft: #f9e0de;
   --radius: 14px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* ISO 26825 Spritzenetiketten */
-  --iso-induktion: #ffe600;
-  --iso-benzo: #ff7a1a;
-  --iso-opioid: #38a7e8;
-  --iso-relax: #ff4b55;
-  --iso-vaso: #c79ae3;
-  --iso-la: #b5b2a8;
-  --iso-anticho: #6cc77d;
-  --iso-antiem: #f7a082;
-  --iso-other: #ffffff;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121416;
-    --surface: #1c1f22;
+    --bg: #0f1214;
+    --surface: #1d2125;
     --surface-2: #262a2e;
-    --border: #33383d;
+    --border: #353b41;
     --text: #eceeef;
-    --muted: #9aa0a6;
+    --muted: #b3b9bf;
     --accent: #5cc4cc;
     --accent-soft: #173537;
     --warn: #f0a46a;
@@ -60,17 +50,17 @@ button, input { font: inherit; color: inherit; }
 /* Patient header */
 .patient {
   position: sticky; top: 0; z-index: 10;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
   -webkit-backdrop-filter: saturate(1.6) blur(16px);
   backdrop-filter: saturate(1.6) blur(16px);
   border-bottom: 1px solid var(--border);
-  padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
 }
 .patient-row { display: flex; gap: 10px; align-items: flex-end; max-width: 640px; margin: 0 auto; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field:first-child { flex: 1.35; }
 .field:nth-child(2) { flex: 1; }
-.field-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .field-box {
   display: flex; align-items: center; gap: 4px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
@@ -91,15 +81,17 @@ button, input { font: inherit; color: inherit; }
   display: grid; place-items: center; cursor: pointer;
 }
 .reset:active { transform: scale(.96); }
-.status { max-width: 640px; margin: 6px auto 0; font-size: 13px; color: var(--muted); min-height: 18px; }
+.status { max-width: 640px; margin: 6px auto 0; font-size: 13px; color: var(--muted); }
+.status:empty { display: none; }
 .status .est { color: var(--warn); font-weight: 600; }
 .status strong { color: var(--text); }
 
 main { max-width: 640px; margin: 0 auto; padding: 16px; }
 .view[hidden] { display: none; }
 
-h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 22px 4px 8px; }
+h2 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; margin: 24px 2px 8px; }
 h2:first-child { margin-top: 4px; }
+#indBody > h2:first-child, #medList > h2:first-child { margin-top: 18px; }
 
 .card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -107,10 +99,10 @@ h2:first-child { margin-top: 4px; }
 }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
-.tile-label { font-size: 12px; color: var(--muted); font-weight: 600; }
-.tile-value { font-size: 26px; font-weight: 700; letter-spacing: -.01em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.tile-value { font-size: 30px; font-weight: 700; letter-spacing: -.01em; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .tile-value small { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 2px; }
-.tile-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.tile-sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
 .tile.wide { grid-column: 1 / -1; }
 
 .row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); align-items: baseline; }
@@ -120,7 +112,7 @@ h2:first-child { margin-top: 4px; }
 
 /* Drugs */
 .search {
-  width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+  width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--border);
   background: var(--surface); padding: 0 14px; font-size: 16px; outline: none;
 }
 .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -128,30 +120,64 @@ h2:first-child { margin-top: 4px; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
   flex: none; border: 1px solid var(--border); background: var(--surface); border-radius: 999px;
-  padding: 6px 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; color: var(--muted);
+  min-height: 44px; padding: 0 15px; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--text);
 }
-.chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+.chip.active { background: var(--accent); color: var(--surface); border-color: var(--accent); }
 
-.drug { display: flex; border-top: 1px solid var(--border); }
+.drug { border-top: 1px solid var(--border); }
 .drug:first-child { border-top: 0; }
-.drug-stripe { width: 8px; flex: none; background: var(--c, var(--iso-other)); box-shadow: inset -1px 0 0 rgba(0,0,0,.08); }
-.drug-stripe.white { background: #fff; box-shadow: inset -1px 0 0 var(--border); }
-.drug-stripe.striped { background: repeating-linear-gradient(135deg, var(--c) 0 5px, #fff 5px 9px); }
-.drug-body { flex: 1; padding: 12px 14px; min-width: 0; }
-.drug-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.drug-name { font-weight: 700; font-size: 16.5px; }
-.drug-route { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 6px; }
-.drug-dose { font-size: 13px; color: var(--muted); white-space: nowrap; }
-.drug-result { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
-.drug-amount { font-size: 22px; font-weight: 750; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.drug-body { padding: 12px 14px; }
+.drug-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; }
+.drug-name { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 700; font-size: 16.5px; line-height: 1.25; }
+.drug-route { font-size: 14px; color: var(--muted); font-weight: 600; flex: none; }
+.drug-dose { font-size: 14px; color: var(--muted); }
+.drug-result { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 6px; flex-wrap: wrap; }
+.drug-amount { font-size: 26px; font-weight: 750; letter-spacing: -.01em; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .drug-ml {
-  font-size: 15px; font-weight: 650; color: var(--accent); background: var(--accent-soft);
-  border: 0; border-radius: 8px; padding: 3px 8px; cursor: pointer; font-variant-numeric: tabular-nums;
+  min-height: 44px; margin-left: auto; padding: 5px 12px; border: 0; border-radius: 10px; cursor: pointer; text-align: right;
+  font-size: 20px; font-weight: 700; line-height: 1.15; color: var(--accent); background: var(--accent-soft); font-variant-numeric: tabular-nums;
 }
-.drug-ml .c { font-weight: 500; opacity: .8; font-size: 12.5px; margin-left: 4px; }
-.drug-note { font-size: 13px; color: var(--muted); margin-top: 4px; }
-.flag { display: inline-block; font-size: 11.5px; font-weight: 700; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 1px; }
-.flag.max { color: var(--danger); background: var(--danger-soft); }
+.drug-ml .c { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+.drug-note { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.flag { display: inline-block; font-size: 14px; font-weight: 700; letter-spacing: 0; line-height: 1.4; color: var(--surface); background: var(--warn); border-radius: 6px; padding: 3px 9px; margin-left: 10px; vertical-align: 4px; }
+.flag.max { background: var(--danger); }
+
+/* Spritzenetiketten: Farben nach DIVI-Standard (Version 15.06.12) / ISO 26825.
+   In beiden Farbschemata gleich, damit sie zum echten Etikett passen. */
+.lab {
+  --c: #fff;
+  display: inline-block; min-width: 0; padding: 3px 9px; border-radius: 5px;
+  color: #111; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.35);
+}
+.lab-ind { --c: rgb(255 255 0); }
+.lab-benzo, .lab-benzo-ant { --c: rgb(255 102 0); }
+.lab-opi, .lab-opi-ant { --c: rgb(133 199 227); }
+.lab-rel, .lab-succi, .lab-rel-ant { --c: rgb(245 64 41); }
+.lab-adr, .lab-dilat { --c: rgb(222 191 217); }
+.lab-la { --c: rgb(194 184 171); }
+.lab-anti { --c: rgb(163 217 99); }
+.lab-pon { --c: rgb(237 194 130); }
+/* nichtdepolarisierende Relaxanzien: obere Hälfte weiß */
+.lab-rel { padding-bottom: 11px; background: linear-gradient(#fff 55%, var(--c) 55%); }
+/* Adrenalin, Succinylcholin: Name in Gruppenfarbe auf Schwarz */
+.lab-adr, .lab-succi { color: var(--c); background: #000; box-shadow: none; border: 2px solid var(--c); border-bottom-width: 7px; padding: 2px 8px; }
+/* Gegenspieler: Schraffur am Rand, hinter dem Namen ausgespart */
+.lab-benzo-ant, .lab-opi-ant, .lab-rel-ant, .lab-dilat {
+  border: 6px solid transparent; padding: 1px 7px;
+  background: linear-gradient(#fff, #fff) padding-box, repeating-linear-gradient(135deg, var(--c) 0 4px, #fff 4px 8px) border-box;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.35);
+}
+/* Relaxans-Antagonisten zusätzlich mit schwarzem Querstrich */
+.lab-rel-ant { text-decoration: underline #000 3px; text-underline-offset: 3px; text-decoration-skip-ink: none; padding-bottom: 4px; }
+/* DIVI-Zusatzgruppen: zweite Farbe rechts oben, Name steht auf der dunklen Farbe */
+.lab-rhythm, .lab-elec, .lab-broncho, .lab-horm {
+  color: #fff; padding-right: 34px;
+  background: linear-gradient(to top right, transparent 50%, var(--c2) 50.5%) right / 28px 100% no-repeat, var(--c);
+}
+.lab-rhythm { --c: rgb(191 18 56); --c2: rgb(0 140 204); }
+.lab-elec { --c: rgb(0 99 56); --c2: rgb(171 3 92); }
+.lab-broncho { --c: rgb(41 5 161); --c2: rgb(130 89 31); }
+.lab-horm { --c: rgb(112 51 31); --c2: rgb(217 204 97); }
 .na { color: var(--muted); font-style: normal; font-size: 14px; }
 
 .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
@@ -161,11 +187,11 @@ h2:first-child { margin-top: 4px; }
 .callout strong { color: var(--warn); }
 
 .seg { display: flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 3px; margin-bottom: 10px; }
-.seg button { flex: 1; border: 0; background: transparent; border-radius: 8px; padding: 8px 6px; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
-.seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.seg button { flex: 1; border: 0; background: transparent; border-radius: 8px; min-height: 44px; padding: 0 6px; font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.seg button.active { background: var(--surface); color: var(--accent); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 
 .inline-input { display: inline-flex; align-items: center; gap: 4px; }
-.inline-input input { width: 64px; height: 34px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); text-align: right; padding: 0 8px; font-weight: 650; outline: none; }
+.inline-input input { width: 72px; height: 44px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); text-align: right; padding: 0 8px; font-weight: 650; outline: none; }
 .inline-input input:focus { border-color: var(--accent); }
 
 .disclaimer { margin: 28px 4px 8px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
@@ -181,7 +207,7 @@ h2:first-child { margin-top: 4px; }
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
 }
 .tabbar button {
-  flex: 1; min-width: 0; max-width: 120px; border: 0; background: none; cursor: pointer;
+  position: relative; flex: 1; min-width: 0; max-width: 120px; border: 0; background: none; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   font-size: 10px; font-weight: 600; color: var(--muted); padding: 4px 0;
 }
@@ -217,9 +243,9 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .age-table tr.active td, .age-table tr.active th { background: var(--accent-soft); color: var(--text); font-weight: 650; }
 
 .pump-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.pump-grid .inline-input { background: var(--surface-2); border-radius: 10px; padding: 0 8px; height: 40px; border: 1px solid transparent; }
+.pump-grid .inline-input { background: var(--surface-2); border-radius: 10px; padding: 0 8px; height: 46px; border: 1px solid transparent; }
 .pump-grid .inline-input:focus-within { border-color: var(--accent); }
-.pump-grid .inline-input input { width: 100%; min-width: 0; border: 0; background: none; text-align: left; padding: 0; height: 38px; }
+.pump-grid .inline-input input { width: 100%; min-width: 0; border: 0; background: none; text-align: left; padding: 0; height: 44px; }
 .pump-grid .unit { white-space: nowrap; font-size: 12px; }
 .row-label { flex: 1; min-width: 0; }
 .row-value { flex: none; max-width: 55%; }
@@ -239,21 +265,18 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 
 /* Einleitung */
 .ind-slot { margin-bottom: 12px; }
-.ind-title { font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 2px 6px; }
+.ind-title { font-size: 15px; font-weight: 700; margin: 0 2px 6px; }
 .ind-slot .chips { margin-bottom: 8px; flex-wrap: wrap; overflow: visible; padding-top: 0; }
-.drug-gl { font-size: 12.5px; line-height: 1.4; color: var(--text); background: var(--accent-soft); border-radius: 8px; padding: 6px 8px; margin-top: 6px; }
+.drug-gl { font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 6px; }
 .drug-gl.standalone { margin-top: 10px; }
-.card > .drug-gl { margin: 4px 12px 8px; }
-.gl-badge { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 5px; padding: 1px 5px; margin-right: 6px; vertical-align: 1px; }
+.card > .drug-gl { margin: 0 14px 12px; }
+.drug-gl.standalone { margin-left: 2px; }
+.gl-badge { font-weight: 700; color: var(--text); margin-right: 5px; }
 .gl-card { display: block; color: var(--muted); margin-top: 2px; }
-.tile-sub .gl-badge { font-size: 9.5px; }
-.pump-head { font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 10px 14px 2px; border-top: 1px solid var(--border); }
+.pump-head { font-size: 15px; font-weight: 700; padding: 12px 14px 2px; border-top: 1px solid var(--border); }
 
-/* ===== Farbe & Tiefe (v13) ===== */
+/* Reiterfarben: nur für den aktiven Reiter unten. Im Inhalt sind Farben Etiketten und Warnungen vorbehalten. */
 :root {
-  --bg: #eef1f3;
-  --border: #d5dade;
-  --shadow: 0 1px 2px rgba(16,24,32,.06), 0 4px 14px rgba(16,24,32,.07);
   --c-einleitung: #0f6e78;
   --c-atemweg: #2160b0;
   --c-medikamente: #6a45b8;
@@ -263,10 +286,6 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1214;
-    --surface: #1d2125;
-    --border: #353b41;
-    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.35);
     --c-einleitung: #5cc4cc;
     --c-atemweg: #82b2f2;
     --c-medikamente: #b9a3f2;
@@ -275,62 +294,7 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
     --c-regional: #f0b45a;
   }
 }
-/* Sektionsfarbe je Reiter */
-#view-einleitung { --sec: var(--c-einleitung); }
-#view-atemweg { --sec: var(--c-atemweg); }
-#view-medikamente { --sec: var(--c-medikamente); }
-#view-notfall { --sec: var(--c-notfall); }
-#view-infusion { --sec: var(--c-infusion); }
-#view-regional { --sec: var(--c-regional); }
-.view {
-  --accent: var(--sec);
-  --accent-soft: color-mix(in srgb, var(--sec) 13%, var(--surface));
-}
-
-/* Kopfbereich */
-.patient {
-  background: color-mix(in srgb, var(--c-einleitung) 9%, color-mix(in srgb, var(--bg) 90%, transparent));
-  border-bottom: 1px solid color-mix(in srgb, var(--c-einleitung) 25%, var(--border));
-  box-shadow: 0 2px 10px rgba(16,24,32,.06);
-}
-.field-label { color: var(--c-einleitung); }
-.field-box { border-width: 1.5px; box-shadow: var(--shadow); }
-.reset { box-shadow: var(--shadow); }
-
-/* Überschriften mit Farbmarke */
-.view h2 { color: var(--sec); display: flex; align-items: center; gap: 8px; }
-.view h2::before {
-  content: ""; width: 4px; height: 14px; border-radius: 2px; background: var(--sec); flex: none;
-}
-
-/* Karten & Kacheln abgesetzt */
-.card, .tile, .table-wrap { box-shadow: var(--shadow); border-color: var(--border); }
-.view .card { border-top: 3px solid var(--sec); }
-.view .card.empty { border-top-width: 1px; border-top-color: var(--border); }
-.view .tile {
-  border-left: 4px solid var(--sec);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 7%, var(--surface)), var(--surface) 70%);
-}
-.tile-label { color: color-mix(in srgb, var(--sec, var(--muted)) 75%, var(--muted)); }
-.row:nth-child(even) { background: color-mix(in srgb, var(--sec, var(--surface-2)) 4%, var(--surface)); }
-.row-value { color: var(--text); }
-
-/* Eingaben & Chips */
-.search { box-shadow: var(--shadow); border-width: 1.5px; }
-.chip { box-shadow: 0 1px 2px rgba(16,24,32,.06); }
-.view .chip.active { background: var(--sec); border-color: var(--sec); color: #fff; }
-@media (prefers-color-scheme: dark) { .view .chip.active { color: #111416; } }
-.seg { border: 1px solid var(--border); }
-.view .seg button.active { color: var(--sec); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
-.pump-head { color: var(--sec); background: color-mix(in srgb, var(--sec) 6%, var(--surface)); }
-.ind-title { color: var(--sec); }
-
-/* Notfall-Callout kräftiger */
-.callout { border-left: 4px solid var(--warn); box-shadow: var(--shadow); }
-
-/* Tab-Leiste: aktive Farbe je Reiter */
-.tabbar { box-shadow: 0 -2px 12px rgba(16,24,32,.07); }
-.tabbar button { position: relative; }
+.callout { border-left: 4px solid var(--warn); }
 .tabbar button.active::before {
   content: ""; position: absolute; top: -6px; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: currentColor;
 }
