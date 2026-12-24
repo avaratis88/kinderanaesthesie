@@ -265,6 +265,8 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .ind-slot { margin-bottom: 12px; }
 .ind-title { font-size: 15px; font-weight: 700; margin: 0 2px 6px; }
 .ind-slot .chips { margin-bottom: 8px; flex-wrap: wrap; overflow: visible; padding-top: 0; }
+.mode { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 6px; background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 700; line-height: 1.5; }
+.drug-note strong { color: var(--text); font-weight: 700; }
 .drug-gl { font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 6px; }
 .drug-gl.standalone { margin-top: 10px; }
 .card > .drug-gl { margin: 0 14px 12px; }
