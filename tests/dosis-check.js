@@ -11,4 +11,9 @@ w.document.querySelector('#ageY').value='14';w.document.querySelector('#weight')
 const txt=w.document.querySelector('#view-medikamente').textContent;
 for(const n of ['Paracetamol','Novaminsulfon','Ibuprofen','Tramadol','Nalbuphin','Diazepam'])console.log(n, (txt.split(n)[1]||'').slice(0,110).replace(/\s+/g,' '));
 console.log('Regional:',w.document.querySelector('#view-regional').textContent.split('Maximaldosis')[1].slice(0,400).replace(/\s+/g,' '));
+// Updatehistorie: oberster Eintrag gehört zur Cache-Version, Nummern absteigend
+const cache=+fs.readFileSync(dir+'/sw.js','utf8').match(/ka-v(\d+)/)[1];
+const vers=[...w.document.querySelectorAll('#history h3')].map(h=>+(h.textContent.match(/Version (\d+)/)||[])[1]);
+if(vers[0]!==cache){console.log('Updatehistorie: Eintrag für Version',cache,'fehlt oben, gefunden:',vers[0]);bad++}
+if(vers.some((v,i)=>i&&!(v<vers[i-1]))){console.log('Updatehistorie: Reihenfolge',vers.join(' '));bad++}
 console.log(bad?'FEHLER '+bad:'alles ok');
