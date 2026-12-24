@@ -267,7 +267,7 @@ function perfHTML(r, ctx) {
     const [rate, hint] = Array.isArray(x) ? x : [x], s = { rate, conc };
     return `<span class="rate-kg">${de(rate, 3)} ${esc(p.ru)}${hint ? ` <small>${esc(hint)}</small>` : ''}</span><span class="rate-dose">${pumpDose(p, s, ctx.weight)}</span><span class="rate-ml">${fmtMl(pumpMlh(p, s, ctx.weight))} ml/h</span>`;
   }).join('');
-  return `<div class="rate-grid"><span class="dose-head"><strong>Perfusor</strong> pro kg</span><span class="dose-head">bei ${ctx.weight.toLocaleString('de-DE')} kg</span><button class="rate-conc dose-head" data-conc="${p.id}" aria-label="Perfusor-Konzentration ${fmt(conc)} ${esc(p.cu)} ändern">bei <u>${fmt(conc)} ${esc(p.cu)}</u></button>${rows}</div>${r.perfNote ? `<div class="drug-note">${esc(r.perfNote)}</div>` : ''}`;
+  return `<div class="rate-grid"><span class="dose-head"><strong>Perfusor</strong> pro kg</span><span class="dose-head">bei ${ctx.weight.toLocaleString('de-DE')} kg</span><button class="rate-conc dose-head" data-conc="${p.id}" aria-label="Perfusor-Konzentration ${fmt(conc)} ${esc(p.cu)} ändern">bei ${fmt(conc)} ${esc(p.cu)}</button>${rows}</div>${r.perfNote ? `<div class="drug-note">${esc(r.perfNote)}</div>` : ''}`;
 }
 // Zusatznotizen und Quellen sind eingeklappt (i-Knopf); Sicherheitsrelevantes steht über das Feld warn immer auf der Karte
 const openGl = {};
@@ -312,7 +312,7 @@ function doseGrid(r, d, ctx) {
     cols += col(r.abs ? 'Fixe Dosis' : `bei ${ctx.weight.toLocaleString('de-DE')} kg`, amt, amt.length > 9 && d.conc ? `amount long${amt.length > 13 ? ' xlong' : ''}` : 'amount').replace(/<\/div>$/, `${flag}</div>`);
     if (d.conc) {
       const c = concOf(d);
-      cols += `<button class="dose-col drug-ml" data-conc="${d.id}" aria-label="${rng(r.aLo / c, r.aHi / c, fmtMl)} ml bei ${fmt(c)} ${esc(d.cu)}, Konzentration ändern"><span class="dose-head">bei <u>${fmt(c)} ${esc(d.cu)}</u></span><span class="dose-val">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml</span></button>`;
+      cols += `<button class="dose-col drug-ml" data-conc="${d.id}" aria-label="${rng(r.aLo / c, r.aHi / c, fmtMl)} ml bei ${fmt(c)} ${esc(d.cu)}, Konzentration ändern"><span class="dose-head">bei ${fmt(c)} ${esc(d.cu)}</span><span class="dose-val">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml</span></button>`;
     }
   }
   return `<div class="dose-grid">${cols}</div>${info([rest, r.show && r.note].filter(Boolean).join(' · '))}`;

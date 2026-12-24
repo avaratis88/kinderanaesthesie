@@ -156,7 +156,6 @@ h2:first-child { margin-top: 4px; }
 .drug-ml { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
 .drug-ml .dose-val { color: var(--accent); }
 @media (max-width: 350px) { .dose-val { font-size: 15px; } .amount .dose-val { font-size: 17px; } .amount.long .dose-val { font-size: 14.5px; } .dose-col.amount.long { padding-left: 5px; padding-right: 5px; } .dose-col.amount { padding: 4px 7px 5px; margin-top: -4px; } .per-kg .dose-val { font-size: 14px; } .dose-head { font-size: 12px; } .dose-grid { gap: 4px 8px; } }
-.drug-ml u { text-decoration: underline dotted; text-underline-offset: 3px; }
 .drug-note { font-size: 14px; color: var(--muted); margin-top: 6px; }
 .flag { display: inline-block; font-size: 14px; font-weight: 700; letter-spacing: 0; line-height: 1.4; color: var(--surface); background: var(--warn); border-radius: 6px; padding: 3px 9px; margin-left: 10px; vertical-align: 4px; }
 .flag.max { background: var(--danger); }
@@ -302,7 +301,6 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .rate-dose { font-weight: 600; }
 .rate-ml { font-size: 17.5px; font-weight: 700; color: var(--accent); }
 .rate-conc { min-height: 44px; border: 0; background: none; cursor: pointer; }
-.rate-conc u { text-decoration: underline dotted; text-underline-offset: 3px; }
 @media (max-width: 350px) { .rate-kg, .rate-dose { font-size: 14px; } .rate-ml { font-size: 15px; } .rate-grid > * { padding-left: 8px; } }
 .mode { color: var(--text); font-weight: 700; }
 .eq { white-space: nowrap; }
