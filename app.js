@@ -253,16 +253,18 @@ function calc(d, ctx) {
 const glHTML = d => (d.gl || d.card) ? `<div class="drug-gl"><span class="gl-badge">Leitlinie</span>${d.gl ? esc(d.gl) : ''}${d.card ? `<span class="gl-card">Karte: ${esc(d.card)}</span>` : ''}</div>` : '';
 const modeTag = t => `<span class="mode">${t}:</span> `;
 const perfHTML = (r, ctx) => r.perf ? `<div class="drug-note">${modeTag('Perfusor')}${esc(r.perf)}${ctx.weight && r.perfAmt ? ` <span class="eq">entspricht <strong>${esc(r.perfAmt(ctx))}</strong></span>` : ''}</div>` : '';
-function drugHTML(d, ctx) {
+// perfTable: Perfusor-Tabelle folgt direkt darunter, daher keine eigene Perfusor-Zeile
+function drugHTML(d, ctx, perfTable = false) {
+  const perf = r => perfTable ? '' : perfHTML(r, ctx);
   const head = r => `<div class="drug-head"><div class="drug-name">${labHTML(d.name, d.iso)}<span class="drug-route">${esc(d.route)}</span></div><div class="drug-dose dose-basis">${r.perf ? modeTag('Bolus') : ''}${esc(r.label || '')}${ctx.weight && !r.abs && !r.na ? ' entspricht' : ''}</div></div>`;
   let body;
   if (!ctx.weight) {
     const r = resolve(d, { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg });
-    body = head(d.dyn ? { ...r, label: d.id === 'perf' ? '< 10 kg: 7,5 · > 10 kg: 15 mg/kg' : r.label } : r) + (r.abs ? doseLine(calc(d, { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg }), d) : '') + perfHTML(r, ctx) + (r.note ? `<div class="drug-note">${esc(r.note)}</div>` : '');
+    body = head(d.dyn ? { ...r, label: d.id === 'perf' ? '< 10 kg: 7,5 · > 10 kg: 15 mg/kg' : r.label } : r) + (r.abs ? doseLine(calc(d, { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg }), d) : '') + perf(r) + (r.note ? `<div class="drug-note">${esc(r.note)}</div>` : '');
   } else {
     const r = calc(d, ctx);
     if (r.na) body = head(r) + `<div class="drug-result"><span class="na">${esc(r.na)}</span></div>`;
-    else body = head(r) + doseLine(r, d) + (r.extra ? `<div class="drug-note">${esc(r.extra(ctx))}</div>` : '') + perfHTML(r, ctx) + (r.note ? `<div class="drug-note">${esc(r.note)}</div>` : '');
+    else body = head(r) + doseLine(r, d) + (r.extra ? `<div class="drug-note">${esc(r.extra(ctx))}</div>` : '') + perf(r) + (r.note ? `<div class="drug-note">${esc(r.note)}</div>` : '');
   }
   return `<div class="drug"><div class="drug-body">${body}${glHTML(d)}</div></div>`;
 }
@@ -540,7 +542,7 @@ function indBodyHTML() {
   for (const sl of IND_SLOTS) {
     const chips = sl.opts.map(o => `<button class="chip ${indSel[sl.k] === o ? 'active' : ''}" data-ind="${sl.k}" data-opt="${o}">${SHORT[o]}</button>`).join('');
     const sel = indSel[sl.k];
-    const body = sel === 'none' ? `<div class="drug"><div class="drug-body"><div class="drug-head"><div class="drug-name">Kein Relaxans</div></div><div class="drug-note">z. B. Larynxmaske oder Intubation ohne Relaxierung</div></div></div>` : drugHTML(drugById(sel), c);
+    const body = sel === 'none' ? `<div class="drug"><div class="drug-body"><div class="drug-head"><div class="drug-name">Kein Relaxans</div></div><div class="drug-note">z. B. Larynxmaske oder Intubation ohne Relaxierung</div></div></div>` : drugHTML(drugById(sel), c, sel === 'propofol');
     let pump = '';
     if (sel === 'propofol') {
       const rates = [4, 6, 8, 10];
