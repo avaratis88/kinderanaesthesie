@@ -307,6 +307,11 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .mode { color: var(--text); font-weight: 700; }
 .eq { white-space: nowrap; }
 .drug-note strong { color: var(--text); font-weight: 700; }
+.drug-warn { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--warn); }
+.gl-btn { width: 44px; height: 44px; margin: -8px -10px -8px auto; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; flex: none; }
+.drug-head:has(.gl-btn) { flex-wrap: nowrap; }
+.gl-btn span { width: 22px; height: 22px; border: 1.5px solid var(--accent); border-radius: 50%; color: var(--accent); font: 700 13px/19px var(--font); text-align: center; }
+.gl-btn[aria-expanded=true] span { background: var(--accent); color: var(--surface); }
 .drug-gl { font-size: 12.5px; line-height: 1.4; color: var(--muted); margin-top: 6px; }
 .drug-gl.standalone { margin-top: 10px; }
 .card > .drug-gl { margin: 0 14px 12px; }
