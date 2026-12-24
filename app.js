@@ -147,7 +147,7 @@ const DRUGS = [
         : { ...W(0.5, 1.0, 'µg'), label: '0,5–1 µg/kg über 10 min', perf: '0,5–1,4 µg/kg/h', pump: 'p_dexmed', rates: [0.5, 1, 1.4], extra: x => `Proz. Sedierung Bolus bis 2 µg/kg: ${fmt(2 * x.weight)} µg` }),
     note: 'Standardverdünnung 4 µg/ml (200 µg in 50 ml NaCl 0,9 %); nur verdünnt langsam über 10 min oder als Perfusor.',
     gl: 'Off-Label (< 18 J, Fachinfo Dexdor). AWMF S2e pädED (2026) & Kinderformularium: pädED-Prophylaxe 0,5–1 µg/kg über 10 min vor Narkoseende (oder Infusion ~0,5–0,74 µg/kg/h); Therapie 0,5 µg/kg. Cave Bradykardie/Hypotonie.' },
-  { id: 'clon_iv', cat: 'sed', iso: C.dilat, name: 'Clonidin', route: 'i.v.', ...W(1, 2, 'µg'), conc: 15, cu: 'µg/ml', label: '1–2 µg/kg', note: 'Nicht auf der Karte – nach AWMF S2e-LL Päd. Emergence Delir (2026). ml bei Verdünnung 150 µg ad 10 ml, langsam i.v.' },
+  { id: 'clon_iv', cat: 'sed', iso: C.dilat, name: 'Clonidin', route: 'i.v.', ...W(1, 2, 'µg'), conc: 15, cu: 'µg/ml', label: '1–2 µg/kg', note: 'ml bei Verdünnung 150 µg ad 10 ml, langsam i.v.', gl: 'Nicht auf der Karte, nach AWMF S2e pädED (2026).' },
   { id: 'metho_r', cat: 'sed', iso: C.ind, name: 'Methohexital', route: 'rektal', ...W(30, 30, 'mg'), label: '30 mg/kg' },
   { id: 'lora_iv', cat: 'sed', iso: C.benzo, name: 'Lorazepam', route: 'i.v.', ...W(0.05, 0.1, 'mg'), max: 4, conc: 2, cu: 'mg/ml', label: '0,05–0,1 mg/kg (max. 4 mg)' },
   { id: 'clonaz', cat: 'sed', iso: C.benzo, name: 'Clonazepam', route: 'i.v.', ...W(0.05, 0.05, 'mg'), max: 2, label: '0,05 mg/kg (max. 2 mg)' },
