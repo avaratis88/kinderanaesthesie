@@ -273,7 +273,6 @@ function doseLine(r, d) {
   return `<div class="drug-result"><span class="drug-amount">${rng(r.aLo, r.aHi)} ${esc(r.unit)}${flag}</span>${mlBtn}</div>`;
 }
 const ctx = () => ({ weight: state.weight, ageMonths: state.ageMonths, fg: state.fg });
-const needWeight = () => `<div class="card empty"><div class="empty-title">Noch kein Gewicht</div>Gib oben Alter oder Gewicht ein – die Werte werden dann berechnet.</div>`;
 
 /* ---------- Atemweg ---------- */
 function halfRange(x) {
@@ -299,7 +298,7 @@ function airway() {
   const m = state.ageMonths, w = state.weight, row = rowFor(m, state.fg);
   const showFg = m == null || m <= 3;
   let html = showFg ? `<div class="seg" role="group" aria-label="Reife"><button data-fg="0" class="${state.fg ? '' : 'active'}">Reifes Kind</button><button data-fg="1" class="${state.fg ? 'active' : ''}">Frühgeborenes (FG)</button></div>` : '';
-  if (!row && w == null) return html + needWeight() + tableHTML(null);
+  if (!row && w == null) return html + tableHTML(null);
 
   const { ohne, mit, oral, nasal, src } = airwayVals(row, m, w);
   const t = (label, val, sub, unit = '') => `<div class="tile"><div class="tile-label">${label}</div><div class="tile-value">${val != null ? esc(val) : '<span class="na">–</span>'}${val != null && val !== '–' && unit ? `<small>${unit}</small>` : ''}</div>${sub ? `<div class="tile-sub">${sub}</div>` : ''}</div>`;
@@ -344,27 +343,28 @@ function tableHTML(active) {
 const matchDrug = (d, q) => (`${d.name} ${d.alias || ''} ${d.route || ''}`).toLowerCase().includes(q);
 function meds() {
   const q = state.q.trim().toLowerCase();
-  const list = DRUGS.filter(d => (state.cat === 'alle' || d.cat === state.cat) && (!q || matchDrug(d, q)));
+  const cat = state.weight ? state.cat : 'alle'; // ohne Gewicht sind die Kategorien ausgeblendet
+  const list = DRUGS.filter(d => (cat === 'alle' || d.cat === cat) && (!q || matchDrug(d, q)));
   const chips = CATS.map(([k, l]) => `<button class="chip ${state.cat === k ? 'active' : ''}" data-cat="${k}">${l}</button>`).join('');
   let body = '';
-  if (!list.length) body = `<div class="card empty"><div class="empty-title">Nichts gefunden</div>Suchbegriff oder Kategorie ändern.</div>`;
-  else if (state.cat === 'alle' && !q) {
+  if (!state.weight && !q) body = ''; // Liste erst mit Gewicht, Suche geht immer
+  else if (!list.length) body = `<div class="card empty"><div class="empty-title">Nichts gefunden</div>Suchbegriff oder Kategorie ändern.</div>`;
+  else if (cat === 'alle' && !q) {
     for (const [k, l] of CATS.slice(1)) {
       const g = list.filter(d => d.cat === k);
       if (g.length) body += `<h2>${l}${k === 'relax' ? ' · Intubationsdosis' : k === 'ab' ? ' · Initialdosis i.v.' : ''}</h2><div class="card">${g.map(d => drugHTML(d, ctx())).join('')}</div>`;
     }
   } else body = `<h2>${list.length} Treffer</h2><div class="card">${list.map(d => drugHTML(d, ctx())).join('')}</div>`;
-  const hint = state.weight ? '' : `<div class="callout"><strong>Kein Gewicht</strong></div>`;
   return `<input class="search" id="search" type="search" placeholder="Suche" value="${esc(state.q)}" autocomplete="off">
-    <div class="chips">${chips}</div>${hint}<div id="medList">${body}</div>
-    <p class="disclaimer">ml-Werte antippen, um die Konzentration anzupassen.</p>`;
+    ${state.weight ? `<div class="chips">${chips}</div>` : ''}<div id="medList">${body}</div>
+    ${state.weight ? '<p class="disclaimer">ml-Werte antippen, um die Konzentration anzupassen.</p>' : ''}`;
 }
 
 /* ---------- Notfall ---------- */
 const bicTxt = x => `${fmtMl(x)} ml 4,2 % (= ${fmtMl(x / 2)} ml 8,4 %)`;
 function emergency() {
   const w = state.weight, m = state.ageMonths;
-  if (!w) return needWeight() + `<h2>Notfallmedikamente</h2><div class="card">${EMERGENCY.map(d => drugHTML(d, ctx())).join('')}</div>`;
+  if (!w) return `<h2>Notfallmedikamente</h2><div class="card">${EMERGENCY.map(d => drugHTML(d, ctx())).join('')}</div>`;
   const young = m != null && m < 3;
   const be = num(state.be);
   const bic = isFinite(be) ? Math.abs(be) * w * 0.3 : NaN;
@@ -412,7 +412,7 @@ const pumpDose = (p, s, w) => p.ru.endsWith('/min') ? `${fmt(s.rate * w)} µg/mi
 
 function infusion() {
   const w = state.weight, m = state.ageMonths;
-  if (!w) return needWeight();
+  if (!w) return '';
   const hs = w <= 10 ? 4 * w : w <= 20 ? 40 + 2 * (w - 10) : 60 + (w - 20);
   const ebv = 80 * w;
   const mabl = hbStart > hbMin ? ebv * (hbStart - hbMin) / hbStart : NaN;
@@ -471,7 +471,7 @@ const LAS = [['Ropivacain', 3.0, [0.2, 0.375, 0.75]], ['Bupivacain', 2.5, [0.25,
 const laMax = (mx, w, o) => o.abs ? Math.min(mx * w, o.abs) : mx * w;
 function regional() {
   const w = state.weight, m = state.ageMonths;
-  if (!w) return needWeight();
+  if (!w) return '';
   const r = (label, lo, hi, opts = {}) => {
     const conc = opts.conc ?? 2; // mg/ml (Ropi 0,2 %)
     return `<div class="row"><span class="row-label">${label}</span><span class="row-value">${rng(lo * w, hi * w, fmtMl)} ml${opts.x2 ? ' je Seite' : ''}<br><span class="drug-dose">${rng(lo * w * conc * (opts.x2 ? 2 : 1), hi * w * conc * (opts.x2 ? 2 : 1))} mg${opts.x2 ? ' gesamt' : ''}</span></span></div>`;
@@ -521,8 +521,8 @@ function indBodyHTML() {
     if (!hits.length) return `<div class="card empty"><div class="empty-title">Nichts gefunden</div>Suchbegriff ändern oder leeren.</div>`;
     return `<h2>${hits.length} Treffer</h2><div class="card">${hits.map(d => drugHTML(d, c)).join('')}</div>`;
   }
+  if (!w) return ''; // Inhalte erst mit Gewicht
   let html = '';
-  if (!w) html += `<div class="callout"><strong>Kein Gewicht</strong></div>`;
 
   // Atemweg kompakt
   const t = (label, val, unit = '') => `<div class="tile"><div class="tile-label">${label}</div><div class="tile-value">${val != null ? esc(val) : '<span class="na">–</span>'}${val != null && unit ? `<small>${unit}</small>` : ''}</div></div>`;
@@ -532,7 +532,7 @@ function indBodyHTML() {
       ${t('Tubus mit Cuff', a.mit, 'mm')}${t('Tubus ohne Cuff', a.ohne, 'mm')}
       ${t('Länge oral', a.oral, 'cm')}${t('Larynxmaske', row.lma)}
     </div>`;
-  } else html += `<h2>Atemweg</h2><div class="card empty">Für Tubus und Larynxmaske bitte das Alter eingeben.</div>`;
+  }
 
   // Einleitung mit Auswahl
   html += `<h2>Einleitung i.v.</h2>`;
@@ -543,9 +543,8 @@ function indBodyHTML() {
     let pump = '';
     if (sel === 'propofol') {
       const rates = [4, 6, 8, 10];
-      pump = `<div class="pump-head">Perfusor Propofol 10 mg/ml · 4–8–10 mg/kg/h</div>` + (w
-        ? rates.map(r => `<div class="row"><span class="row-label">${r} mg/kg/h${r === 8 ? ' (Standard)' : ''}</span><span class="row-value">${fmtMl(r * w / 10)} ml/h<br><span class="drug-dose">${fmt(r * w)} mg/h</span></span></div>`).join('')
-        : `<div class="row"><span class="row-label">ml/h = mg/kg/h × kg ÷ 10</span><span class="row-value">–</span></div>`);
+      pump = `<div class="pump-head">Perfusor Propofol 10 mg/ml · 4–8–10 mg/kg/h</div>`
+        + rates.map(r => `<div class="row"><span class="row-label">${r} mg/kg/h${r === 8 ? ' (Standard)' : ''}</span><span class="row-value">${fmtMl(r * w / 10)} ml/h<br><span class="drug-dose">${fmt(r * w)} mg/h</span></span></div>`).join('');
     }
     html += `<div class="ind-slot"><div class="ind-title">${sl.title}</div><div class="chips">${chips}</div><div class="card">${body}${pump}</div></div>`;
   }
