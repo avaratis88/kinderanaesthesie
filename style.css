@@ -116,6 +116,12 @@ h2:first-child { margin-top: 4px; }
   background: var(--surface); padding: 0 14px; font-size: 16px; outline: none;
 }
 .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search-wrap { position: relative; }
+.search-wrap .search { padding-right: 48px; -webkit-appearance: none; appearance: none; }
+.search::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+.search-x { position: absolute; right: 0; top: 0; width: 48px; height: 48px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.search-x span { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); font-size: 19px; line-height: 23px; text-align: center; }
+.search:placeholder-shown + .search-x { display: none; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
@@ -134,16 +140,21 @@ h2:first-child { margin-top: 4px; }
 .drug-result { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 6px; flex-wrap: wrap; }
 .drug-amount { font-size: 26px; font-weight: 750; letter-spacing: -.01em; line-height: 1.25; font-variant-numeric: tabular-nums; }
 /* Rechenweg: pro kg | beim Gewicht | in ml */
-.dose-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px 10px; margin-top: 8px; }
+.dose-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px 10px; margin-top: 12px; }
 .dose-col { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
 .dose-col:not(.per-kg) { flex: none; }
 .dose-head { font-size: 13px; line-height: 1.35; color: var(--muted); }
 .dose-val { font-size: 17.5px; letter-spacing: -.01em; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; }
 .per-kg .dose-val { font-size: 15.5px; line-height: 1.47; font-weight: 500; }
+.dose-col.amount { padding: 5px 10px 6px; margin-top: -5px; border-radius: 10px; background: var(--accent-soft); }
+.amount .dose-head { color: var(--text); }
+.amount .dose-val { font-size: 22px; line-height: 1.2; font-weight: 800; white-space: nowrap; }
+.amount.long { padding-left: 8px; padding-right: 8px; }
+.amount.long .dose-val { font-size: 18.5px; line-height: 1.4; }
 .dose-col .flag { margin: 2px 0 0; font-size: 13px; padding: 2px 7px; }
 .drug-ml { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
 .drug-ml .dose-val { color: var(--accent); }
-@media (max-width: 350px) { .dose-val { font-size: 15px; } .per-kg .dose-val { font-size: 14px; } .dose-head { font-size: 12px; } .dose-grid { gap: 4px 8px; } }
+@media (max-width: 350px) { .dose-val { font-size: 15px; } .amount .dose-val { font-size: 17px; } .amount.long .dose-val { font-size: 14.5px; } .dose-col.amount.long { padding-left: 5px; padding-right: 5px; } .dose-col.amount { padding: 4px 7px 5px; margin-top: -4px; } .per-kg .dose-val { font-size: 14px; } .dose-head { font-size: 12px; } .dose-grid { gap: 4px 8px; } }
 .drug-ml u { text-decoration: underline dotted; text-underline-offset: 3px; }
 .drug-note { font-size: 14px; color: var(--muted); margin-top: 6px; }
 .flag { display: inline-block; font-size: 14px; font-weight: 700; letter-spacing: 0; line-height: 1.4; color: var(--surface); background: var(--warn); border-radius: 6px; padding: 3px 9px; margin-left: 10px; vertical-align: 4px; }

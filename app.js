@@ -112,7 +112,8 @@ const C = {
 const labHTML = (name, iso = C.oth) => `<span class="lab lab-${iso}">${esc(name)}</span>`;
 const CATS = [
   ['alle', 'Alle'], ['praemed', 'Prämedikation'], ['sed', 'Sedativa / Antikonvulsiva'], ['hyp', 'Hypnotika'], ['opioid', 'Opioide'],
-  ['relax', 'Muskelrelaxanzien'], ['antag', 'Antagonisten'], ['analg', 'Nicht-Opioidanalgetika'], ['sonst', 'Sonstige'], ['ab', 'Antibiotika']
+  ['relax', 'Muskelrelaxanzien'], ['antag', 'Antagonisten'], ['analg', 'Nicht-Opioidanalgetika'], ['sonst', 'Sonstige'], ['ab', 'Antibiotika'],
+  ['notfall', 'Notfall'], ['vaso', 'Inotrope / Vasoaktiva'], ['la', 'Lokalanästhetika']
 ];
 const W = (lo, hi, unit) => ({ lo, hi, unit });
 
@@ -124,6 +125,9 @@ const DRUGS = [
     extra: c => `Prozedurale Sedierung 2–3 µg/kg: ${rng(Math.min(2 * c.weight, 200), Math.min(3 * c.weight, 200))} µg (= ${rng(Math.min(2 * c.weight, 200) / concOf(drugById('dexmed_nas')), Math.min(3 * c.weight, 200) / concOf(drugById('dexmed_nas')), fmtMl)} ml, max. 200 µg)`,
     note: 'Unverdünnte 100-µg/ml-Lösung per MAD-Zerstäuber auf beide Nasenlöcher, 30–45 min vor Einleitung.',
     gl: 'Off-Label (< 18 J, Fachinfo Dexdor). Kinderformularium & AWMF S2e pädED (2026): Prämedikation 1–2 µg/kg (2 µg/kg beste pädED-Prophylaxe), prozedurale Sedierung 2–3 µg/kg, max. Gesamtdosis 200 µg.' },
+  { id: 'clon_nas', cat: 'praemed', iso: C.dilat, name: 'Clonidin', route: 'intranasal', ...W(4, 4, 'µg'), max: 150, conc: 150, cu: 'µg/ml', label: '4 µg/kg (max. 150 µg)',
+    note: 'Unverdünnt 150 µg/ml per MAD-Zerstäuber, mind. 45 min vor Einleitung.',
+    glHead: 'Studien', gl: 'Off-Label, nicht auf der Karte. Weder Kinderformularium noch AWMF S2e pädED (2026) nennen eine nasale Dosis; 4 µg/kg aus RCTs (Almenrader 2007, Mitra 2014, Keskes 2023), Höchstdosis von oral übernommen (Kinderformularium). Wirkbeginn langsam, Resorption als Tropfen unzuverlässig (Almenrader 2009).' },
   { id: 'lora_buc', cat: 'praemed', iso: C.benzo, name: 'Lorazepam', route: 'bukkal', ...W(0.1, 0.1, 'mg'), max: 2.5, label: '0,1 mg/kg (max. 2,5 mg)' },
 
   // (Analgo-)Sedativa / Antikonvulsiva
@@ -143,6 +147,7 @@ const DRUGS = [
         : { ...W(0.5, 1.0, 'µg'), label: '0,5–1 µg/kg über 10 min', perf: '0,5–1,4 µg/kg/h', pump: 'p_dexmed', rates: [0.5, 1, 1.4], extra: x => `Proz. Sedierung Bolus bis 2 µg/kg: ${fmt(2 * x.weight)} µg` }),
     note: 'Standardverdünnung 4 µg/ml (200 µg in 50 ml NaCl 0,9 %); nur verdünnt langsam über 10 min oder als Perfusor.',
     gl: 'Off-Label (< 18 J, Fachinfo Dexdor). AWMF S2e pädED (2026) & Kinderformularium: pädED-Prophylaxe 0,5–1 µg/kg über 10 min vor Narkoseende (oder Infusion ~0,5–0,74 µg/kg/h); Therapie 0,5 µg/kg. Cave Bradykardie/Hypotonie.' },
+  { id: 'clon_iv', cat: 'sed', iso: C.dilat, name: 'Clonidin', route: 'i.v.', ...W(1, 2, 'µg'), conc: 15, cu: 'µg/ml', label: '1–2 µg/kg', note: 'Nicht auf der Karte – nach AWMF S2e-LL Päd. Emergence Delir (2026). ml bei Verdünnung 150 µg ad 10 ml, langsam i.v.' },
   { id: 'metho_r', cat: 'sed', iso: C.ind, name: 'Methohexital', route: 'rektal', ...W(30, 30, 'mg'), label: '30 mg/kg' },
   { id: 'lora_iv', cat: 'sed', iso: C.benzo, name: 'Lorazepam', route: 'i.v.', ...W(0.05, 0.1, 'mg'), max: 4, conc: 2, cu: 'mg/ml', label: '0,05–0,1 mg/kg (max. 4 mg)' },
   { id: 'clonaz', cat: 'sed', iso: C.benzo, name: 'Clonazepam', route: 'i.v.', ...W(0.05, 0.05, 'mg'), max: 2, label: '0,05 mg/kg (max. 2 mg)' },
@@ -250,7 +255,7 @@ function calc(d, ctx) {
   }
   return { ...r, aLo: lo, aHi: hi, flag };
 }
-const glHTML = d => (d.gl || d.card) ? `<div class="drug-gl"><span class="gl-badge">Leitlinie</span>${d.gl ? esc(d.gl) : ''}${d.card ? `<span class="gl-card">Karte: ${esc(d.card)}</span>` : ''}</div>` : '';
+const glHTML = d => (d.gl || d.card) ? `<div class="drug-gl"><span class="gl-badge">${d.glHead || 'Leitlinie'}</span>${d.gl ? esc(d.gl) : ''}${d.card ? `<span class="gl-card">Karte: ${esc(d.card)}</span>` : ''}</div>` : '';
 const modeTag = t => `<span class="mode">${t}:</span> `;
 function perfHTML(r, ctx) {
   if (!r.perf) return '';
@@ -265,7 +270,7 @@ function perfHTML(r, ctx) {
 function drugHTML(d, ctx) {
   const perf = r => perfHTML(r, ctx);
   const note = t => t ? `<div class="drug-note">${esc(t)}</div>` : '';
-  let body = `<div class="drug-head"><div class="drug-name">${labHTML(d.name, d.iso)}<span class="drug-route">${esc(d.route)}</span></div></div>`;
+  let body = `<div class="drug-head"><div class="drug-name">${d.iso ? labHTML(d.name, d.iso) : esc(d.name)}<span class="drug-route">${esc(d.route)}</span></div></div>`;
   if (!ctx.weight) {
     const c20 = { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg };
     const r = d.abs ? calc(d, c20) : resolve(d, c20);
@@ -286,13 +291,15 @@ function splitLabel(r) {
 }
 // Rechenweg in Spalten: Dosis pro kg | Dosis beim Gewicht | Volumen bei der Konzentration
 function doseGrid(r, d, ctx) {
+  if (r.lo == null && !r.abs) return ''; // nur Perfusor
   const [perKg, zusatz] = splitLabel(r);
   const rest = zusatz === r.route ? '' : zusatz.replace(/^\(([^()]*)\)$/, '$1');
   const col = (head, val, cls = '') => `<div class="dose-col ${cls}"><span class="dose-head">${head}</span><span class="dose-val">${val}</span></div>`;
-  let cols = r.abs ? '' : col(r.perf ? 'Bolus pro kg' : 'Dosis pro kg', esc(r.aLo != null && r.kgText || perKg), 'per-kg');
+  let cols = r.abs ? '' : col(r.kgHead || (r.perf ? 'Bolus pro kg' : 'Dosis pro kg'), esc(r.aLo != null && r.kgText || perKg), 'per-kg');
   if (r.aLo != null) {
+    const amt = `${rng(r.aLo, r.aHi)} ${esc(r.unit)}`;
     const flag = r.flag === 'max' ? '<span class="flag max">Höchstdosis</span>' : r.flag === 'min' ? '<span class="flag">Mindestdosis</span>' : '';
-    cols += col(r.abs ? 'Fixe Dosis' : `bei ${ctx.weight.toLocaleString('de-DE')} kg`, `${rng(r.aLo, r.aHi)} ${esc(r.unit)}`, 'amount').replace(/<\/div>$/, `${flag}</div>`);
+    cols += col(r.abs ? 'Fixe Dosis' : `bei ${ctx.weight.toLocaleString('de-DE')} kg`, amt, amt.length > 9 && d.conc ? 'amount long' : 'amount').replace(/<\/div>$/, `${flag}</div>`);
     if (d.conc) {
       const c = concOf(d);
       cols += `<button class="dose-col drug-ml" data-conc="${d.id}" aria-label="${rng(r.aLo / c, r.aHi / c, fmtMl)} ml bei ${fmt(c)} ${esc(d.cu)}, Konzentration ändern"><span class="dose-head">bei <u>${fmt(c)} ${esc(d.cu)}</u></span><span class="dose-val">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml</span></button>`;
@@ -370,19 +377,20 @@ function tableHTML(active) {
 
 /* ---------- Medikamente ---------- */
 const matchDrug = (d, q) => (`${d.name} ${d.alias || ''} ${d.route || ''}`).toLowerCase().includes(q);
+const searchHTML = (id, val) => `<div class="search-wrap"><input class="search" id="${id}" type="search" placeholder="Suche" value="${esc(val)}" autocomplete="off"><button class="search-x" type="button" data-clear="${id}" aria-label="Suche löschen"><span>×</span></button></div>`;
 function meds() {
   const q = state.q.trim().toLowerCase();
-  const list = DRUGS.filter(d => (state.cat === 'alle' || d.cat === state.cat) && (!q || matchDrug(d, q)));
+  const list = ALL.filter(d => (state.cat === 'alle' || d.cat === state.cat) && (!q || matchDrug(d, q)));
   const chips = CATS.map(([k, l]) => `<button class="chip ${state.cat === k ? 'active' : ''}" data-cat="${k}">${l}</button>`).join('');
   let body = '';
   if (!list.length) body = `<div class="card empty"><div class="empty-title">Nichts gefunden</div>Suchbegriff oder Kategorie ändern.</div>`;
   else if (state.cat === 'alle' && !q) {
     for (const [k, l] of CATS.slice(1)) {
       const g = list.filter(d => d.cat === k);
-      if (g.length) body += `<h2>${l}${k === 'relax' ? ' · Intubationsdosis' : k === 'ab' ? ' · Initialdosis i.v.' : ''}</h2><div class="card">${g.map(d => drugHTML(d, ctx())).join('')}</div>`;
+      if (g.length) body += `<h2>${l}${k === 'relax' ? ' · Intubationsdosis' : k === 'ab' ? ' · Initialdosis i.v.' : k === 'la' ? ' · Maximaldosis' : ''}</h2><div class="card">${g.map(d => drugHTML(d, ctx())).join('')}</div>`;
     }
   } else body = `<h2>${list.length} Treffer</h2><div class="card">${list.map(d => drugHTML(d, ctx())).join('')}</div>`;
-  return `<input class="search" id="search" type="search" placeholder="Suche" value="${esc(state.q)}" autocomplete="off">
+  return `${searchHTML('search', state.q)}
     <div class="chips">${chips}</div><div id="medList">${body}</div>
     <p class="disclaimer">ml-Werte antippen, um die Konzentration anzupassen.</p>`;
 }
@@ -538,15 +546,28 @@ const IND_SLOTS = [
 ];
 const indSel = { hyp: 'propofol', opi: 'sufen', rel: 'roc' };
 const SHORT = { propofol: 'Propofol', esket_iv: 'Esketamin', thio: 'Thiopental', etomidat: 'Etomidat', sufen: 'Sufentanil', fenta: 'Fentanyl', remi: 'Remifentanil', alfen: 'Alfentanil', roc: 'Rocuronium', cis: 'Cisatracurium', miva: 'Mivacurium', succi: 'Succinylcholin', none: 'Keins' };
-const EXTRA = [{ id: 'clon_iv', iso: C.dilat, name: 'Clonidin', route: 'i.v.', ...W(1, 2, 'µg'), conc: 15, cu: 'µg/ml', label: '1–2 µg/kg', note: 'Nicht auf der Karte – nach AWMF S2e-LL Päd. Emergence Delir (2026). ml bei Verdünnung 150 µg ad 10 ml, langsam i.v.' }];
-const drugById = id => DRUGS.find(d => d.id === id) || EMERGENCY.find(d => d.id === id) || EXTRA.find(d => d.id === id);
+// Weitere Karten nur für Suche und Reiter Medikamente (Werte wie in den Reitern Notfall und Regional)
+const EXTRA = [
+  { id: 'x_gluc', cat: 'notfall', iso: C.oth, name: 'Glukose 10 % (Hypoglykämie)', route: 'i.v.', ...W(2, 2, 'ml'), label: '2 ml/kg (= 0,2 g/kg)', card: '2–5 ml/kg Glukose 20 %', gl: 'ERC 2025: 0,2 g/kg, BZ nach 5–10 min kontrollieren, ggf. wiederholen.' },
+  { id: 'x_insglu', cat: 'notfall', iso: C.oth, name: 'Glukose-Insulin (Hyperkaliämie)', route: 'i.v.', ...W(5, 5, 'ml'), label: '5 ml/kg über 10 min', note: 'Mischung: 500 ml Glukose 10 % + 10 IE Insulin.' },
+  { id: 'x_bic', cat: 'notfall', iso: C.oth, name: 'Na-HCO₃ 8,4 %', route: 'i.v.', ...W(1, 1, 'mmol'), conc: 1, cu: 'mmol/ml', label: 'initial bis 1 mmol/kg', note: '½-Korrektur nach BE: BE × kg × 0,3 = ml 4,2 %.', gl: 'ERC 2025: nicht routinemäßig bei Reanimation. Fachinfo: unter 2 Jahren nur 4,2 % (1:1 verdünnt, doppeltes Volumen), max. 5 mmol/kg/Tag.' },
+  ...LAS.map(([n, mx, cs, o = {}]) => ({ id: `la_${n}`, cat: 'la', iso: C.la, name: n, route: 'regional', ...W(mx, mx, 'mg'), max: o.abs, minM: o.minM, gl: o.gl, card: o.card, kgHead: 'Maximal pro kg', label: `${de(mx, 1)} mg/kg`,
+    extra: c => cs.map(p => `${fmtMl(laMax(mx, c.weight, o) / (p * 10))} ml ${de(p, 3)} %`).join(' · ') + (o.abs ? ` · absolut max. ${o.abs} mg` : ''), note: 'Einzelgabe bzw. in 6 h. FG, NG, kritisch kranke SG ggf. weniger. Mehrere Lokalanästhetika addieren.' })),
+  { id: 'clon_reg', cat: 'la', iso: C.dilat, name: 'Clonidin (Adjuvans Regional)', route: 'regional', ...W(2, 2, 'µg'), minM: 6, label: '2 µg/kg (≥ 6 m)' },
+];
+// Katecholamine & Co.: nur Perfusor, Stufen = Bereich und Voreinstellung aus PUMPS
+const VASO = PUMPS.filter(p => p.grp !== 'Anästhesie').map(p => {
+  const ends = p.range.split('–').map(num);
+  return { id: `v_${p.id}`, cat: 'vaso', iso: p.id === 'p_adr' ? C.adr : null, name: p.name, route: 'i.v.', perf: `${p.range} ${p.ru}`, pump: p.id, rates: [...new Set([ends[0], p.rate, ends[1]])].sort((a, b) => a - b) };
+});
+const ALL = [...DRUGS, ...EMERGENCY.map(d => ({ ...d, cat: 'notfall' })), ...EXTRA, ...VASO];
+const drugById = id => ALL.find(d => d.id === id);
 function indBodyHTML() {
   const m = state.ageMonths, w = state.weight, row = rowFor(m, state.fg);
   const c = ctx();
   const q = state.indQ.trim().toLowerCase();
   if (q) {
-    const all = [...DRUGS, ...EMERGENCY, ...EXTRA];
-    const hits = all.filter(d => matchDrug(d, q));
+    const hits = ALL.filter(d => matchDrug(d, q));
     if (!hits.length) return `<div class="card empty"><div class="empty-title">Nichts gefunden</div>Suchbegriff ändern oder leeren.</div>`;
     return `<h2>${hits.length} Treffer</h2><div class="card">${hits.map(d => drugHTML(d, c)).join('')}</div>`;
   }
@@ -592,7 +613,7 @@ function indBodyHTML() {
   return html;
 }
 function induction() {
-  return `<input class="search" id="indSearch" type="search" placeholder="Suche" value="${esc(state.indQ)}" autocomplete="off"><div id="indBody">${indBodyHTML()}</div>`;
+  return `${searchHTML('indSearch', state.indQ)}<div id="indBody">${indBodyHTML()}</div>`;
 }
 
 /* ---------- Render ---------- */
@@ -629,6 +650,8 @@ $('#main').addEventListener('click', e => {
   if (chip) { state.cat = chip.dataset.cat; renderMedList(); return; }
   const fg = e.target.closest('[data-fg]');
   if (fg) { state.fg = fg.dataset.fg === '1'; readInputs(); render(); return; }
+  const clr = e.target.closest('[data-clear]');
+  if (clr) { const i = $('#' + clr.dataset.clear); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); return; }
   const ml = e.target.closest('[data-conc]');
   if (ml) openConc(ml.dataset.conc);
 });
