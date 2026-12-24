@@ -281,6 +281,17 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .ind-slot { margin-bottom: 12px; }
 .ind-title { font-size: 15px; font-weight: 700; margin: 0 2px 6px; }
 .ind-slot .chips { margin-bottom: 8px; flex-wrap: wrap; overflow: visible; padding-top: 0; }
+.rate-grid { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 2px; font-variant-numeric: tabular-nums; }
+.rate-grid > * { padding: 7px 0 7px 14px; text-align: right; }
+.rate-grid > :nth-child(3n+1) { padding-left: 0; text-align: left; }
+.rate-grid strong { color: var(--text); }
+.rate-grid small { display: inline-block; font-size: 13px; color: var(--muted); }
+.rate-kg, .rate-dose { font-size: 15.5px; }
+.rate-dose { font-weight: 600; }
+.rate-ml { font-size: 17.5px; font-weight: 700; color: var(--accent); }
+.rate-conc { min-height: 44px; border: 0; background: none; cursor: pointer; }
+.rate-conc u { text-decoration: underline dotted; text-underline-offset: 3px; }
+@media (max-width: 350px) { .rate-kg, .rate-dose { font-size: 14px; } .rate-ml { font-size: 15px; } .rate-grid > * { padding-left: 8px; } }
 .mode { color: var(--text); font-weight: 700; }
 .eq { white-space: nowrap; }
 .drug-note strong { color: var(--text); font-weight: 700; }
@@ -290,7 +301,6 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .drug-gl.standalone { margin-left: 2px; }
 .gl-badge { font-weight: 700; color: var(--text); margin-right: 5px; }
 .gl-card { display: block; color: var(--muted); margin-top: 2px; }
-.pump-head { font-size: 15px; font-weight: 700; padding: 12px 14px 2px; border-top: 1px solid var(--border); }
 
 /* Reiterfarben: nur für den aktiven Reiter unten. Im Inhalt sind Farben Etiketten und Warnungen vorbehalten. */
 :root {
