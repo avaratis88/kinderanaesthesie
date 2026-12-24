@@ -154,7 +154,7 @@ const DRUGS = [
   // Hypnotika
   { id: 'thio', cat: 'hyp', iso: C.ind, name: 'Thiopental', route: 'i.v.', ...W(3, 7, 'mg'), conc: 25, cu: 'mg/ml', label: '3–7 mg/kg' },
   { id: 'metho_iv', cat: 'hyp', iso: C.ind, name: 'Methohexital', route: 'i.v.', ...W(1, 3, 'mg'), conc: 10, cu: 'mg/ml', label: '1–3 mg/kg' },
-  { id: 'propofol', cat: 'hyp', iso: C.ind, name: 'Propofol', route: 'i.v.', ...W(3, 6, 'mg'), conc: 10, cu: 'mg/ml', label: '3–6 mg/kg', perf: '4–8–10 mg/kg/h (10 mg/ml)' },
+  { id: 'propofol', cat: 'hyp', iso: C.ind, name: 'Propofol', route: 'i.v.', ...W(3, 6, 'mg'), conc: 10, cu: 'mg/ml', label: '3–6 mg/kg', perf: '4–8–10 mg/kg/h (10 mg/ml)', perfAmt: c => `${fmt(4 * c.weight)}–${fmt(8 * c.weight)}–${fmt(10 * c.weight)} mg/h` },
   { id: 'etomidat', cat: 'hyp', iso: C.ind, name: 'Etomidat', route: 'i.v.', ...W(0.2, 0.3, 'mg'), conc: 2, cu: 'mg/ml', label: '0,2–0,3 mg/kg' },
   { id: 'esket_iv', cat: 'hyp', iso: C.ind, name: 'Esketamin', alias: 'Ketanest', route: 'i.v.', ...W(0.5, 1, 'mg'), conc: 5, cu: 'mg/ml', label: '0,5–1 mg/kg', card: '1–2 mg/kg',
     extra: c => `Nachinjektion 0,25–0,5 mg/kg alle 10–15 min: ${rng(0.25 * c.weight, 0.5 * c.weight)} mg`, perf: '0,5–3 mg/kg/h', perfAmt: c => `${rng(0.5 * c.weight, 3 * c.weight)} mg/h`,
@@ -164,9 +164,9 @@ const DRUGS = [
   // Opioide
   { id: 'fenta', cat: 'opioid', iso: C.opi, name: 'Fentanyl', route: 'i.v.', ...W(1, 5, 'µg'), conc: 50, cu: 'µg/ml', label: '1–5 µg/kg', extra: c => `„Kardiodosis“ 10–50 µg/kg: ${rng(10 * c.weight, 50 * c.weight)} µg` },
   { id: 'fenta_in', cat: 'opioid', iso: C.opi, name: 'Fentanyl', route: 'intranasal', ...W(2, 2, 'µg'), max: 100, conc: 50, cu: 'µg/ml', label: '2 µg/kg (max. 100 µg)' },
-  { id: 'sufen', cat: 'opioid', iso: C.opi, name: 'Sufentanil', route: 'i.v.', ...W(0.1, 1.0, 'µg'), conc: 5, cu: 'µg/ml', label: '0,1–1,0 µg/kg', perf: '0,1–1,0 µg/kg/h (siehe Reiter Infusion)' },
-  { id: 'alfen', cat: 'opioid', iso: C.opi, name: 'Alfentanil', route: 'i.v.', ...W(5, 50, 'µg'), conc: 500, cu: 'µg/ml', label: '5–50 µg/kg', perf: '10–100 µg/kg/h (siehe Reiter Infusion)' },
-  { id: 'remi', cat: 'opioid', iso: C.opi, name: 'Remifentanil', route: 'i.v.', ...W(0.5, 2, 'µg'), conc: 20, cu: 'µg/ml', label: '0,5–2 µg/kg', perf: '0,1–1,0 µg/kg/min (siehe Reiter Infusion)' },
+  { id: 'sufen', cat: 'opioid', iso: C.opi, name: 'Sufentanil', route: 'i.v.', ...W(0.1, 1.0, 'µg'), conc: 5, cu: 'µg/ml', label: '0,1–1,0 µg/kg', perf: '0,1–1,0 µg/kg/h', perfAmt: c => `${rng(0.1 * c.weight, 1 * c.weight)} µg/h`, note: 'ml/h siehe Reiter Infusion.' },
+  { id: 'alfen', cat: 'opioid', iso: C.opi, name: 'Alfentanil', route: 'i.v.', ...W(5, 50, 'µg'), conc: 500, cu: 'µg/ml', label: '5–50 µg/kg', perf: '10–100 µg/kg/h', perfAmt: c => `${rng(10 * c.weight, 100 * c.weight)} µg/h`, note: 'ml/h siehe Reiter Infusion.' },
+  { id: 'remi', cat: 'opioid', iso: C.opi, name: 'Remifentanil', route: 'i.v.', ...W(0.5, 2, 'µg'), conc: 20, cu: 'µg/ml', label: '0,5–2 µg/kg', perf: '0,1–1,0 µg/kg/min', perfAmt: c => `${rng(0.1 * c.weight, 1 * c.weight)} µg/min`, note: 'ml/h siehe Reiter Infusion.' },
   { id: 'piri', cat: 'opioid', iso: C.opi, name: 'Piritramid', route: 'i.v.', ...W(50, 100, 'µg'), conc: 1000, cu: 'µg/ml', label: '50–100 µg/kg Boli (titrieren)', extra: c => `PCA: Bolus 30 µg/kg = ${fmt(30 * c.weight)} µg · Sperrzeit 10–15 min · 4-h-Max. 0,4 mg/kg = ${fmt(0.4 * c.weight)} mg` },
   { id: 'morph', cat: 'opioid', iso: C.opi, name: 'Morphin', route: 'i.v.', ...W(25, 50, 'µg'), conc: 1000, cu: 'µg/ml', label: '25–50 (–100) µg/kg', extra: c => `Bis 100 µg/kg: ${fmt(100 * c.weight)} µg` },
   { id: 'nalbu', cat: 'opioid', iso: C.opi, name: 'Nalbuphin', route: 'i.v.', ...W(0.1, 0.2, 'mg'), max: 20, conc: 10, cu: 'mg/ml', label: '0,1–0,2 mg/kg (max. 20 mg)', extra: c => `Intranasal 0,4 mg/kg: ${fmt(Math.min(0.4 * c.weight, 20))} mg (max. 20 mg)`, perf: '1 mg/kg/24 h', perfAmt: c => `${fmt(c.weight)} mg/24 h` },
@@ -251,10 +251,10 @@ function calc(d, ctx) {
   return { ...r, aLo: lo, aHi: hi, flag };
 }
 const glHTML = d => (d.gl || d.card) ? `<div class="drug-gl"><span class="gl-badge">Leitlinie</span>${d.gl ? esc(d.gl) : ''}${d.card ? `<span class="gl-card">Karte: ${esc(d.card)}</span>` : ''}</div>` : '';
-const modeTag = t => `<span class="mode">${t}</span>`;
-const perfHTML = (r, ctx) => r.perf ? `<div class="drug-note">${modeTag('Perfusor')}${esc(r.perf)}${ctx.weight && r.perfAmt ? `: <strong>${esc(r.perfAmt(ctx))}</strong>` : ''}</div>` : '';
+const modeTag = t => `<span class="mode">${t}:</span> `;
+const perfHTML = (r, ctx) => r.perf ? `<div class="drug-note">${modeTag('Perfusor')}${esc(r.perf)}${ctx.weight && r.perfAmt ? ` <span class="eq">entspricht <strong>${esc(r.perfAmt(ctx))}</strong></span>` : ''}</div>` : '';
 function drugHTML(d, ctx) {
-  const head = r => `<div class="drug-head"><div class="drug-name">${labHTML(d.name, d.iso)}<span class="drug-route">${esc(d.route)}</span></div><div class="drug-dose">${r.perf ? modeTag('Bolus') : ''}${esc(r.label || '')}</div></div>`;
+  const head = r => `<div class="drug-head"><div class="drug-name">${labHTML(d.name, d.iso)}<span class="drug-route">${esc(d.route)}</span></div><div class="drug-dose dose-basis">${r.perf ? modeTag('Bolus') : ''}${esc(r.label || '')}${ctx.weight && !r.abs && !r.na ? ' entspricht' : ''}</div></div>`;
   let body;
   if (!ctx.weight) {
     const r = resolve(d, { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg });
