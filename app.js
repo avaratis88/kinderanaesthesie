@@ -101,7 +101,7 @@ const concOf = d => concOverrides[d.id] ?? d.conc;
 
 /* ---------- Medikamente lt. Karte ----------
    lo/hi pro kg · unit · max · min · abs:[lo,hi] (fixe Dosis) · conc/cu (für ml) · minM (Mindestalter in Monaten)
-   label: Dosistext wie auf der Karte · extra(ctx): Zusatzzeile
+   label: Dosistext wie auf der Karte · kgText: Dosis pro kg, auf die sich das Ergebnis bezieht (falls label mehrere Gaben nennt) · extra(ctx): Zusatzzeile
    perf: Dosisrate für den Perfusor, perfAmt(ctx): ausgerechnete Rate – kennzeichnet die Karte mit „Bolus“ und „Perfusor“
 */
 // Etikettgruppen nach DIVI-Standard / ISO 26825 (Farben in style.css, .lab-*)
@@ -140,7 +140,7 @@ const DRUGS = [
       ? { ...W(0.2, 0.3, 'µg'), label: 'FG: 0,2–0,3 µg/kg', extra: () => 'Über 10 min', perf: '0,2–0,3 µg/kg/h (max. 1)', perfAmt: x => `${rng(0.2 * x.weight, 0.3 * x.weight)} µg/h` }
       : (c.ageMonths === 0
         ? { ...W(0.3, 0.5, 'µg'), label: 'NG: 0,3–0,5 µg/kg', extra: () => 'Über 10 min', perf: '0,3–0,5 µg/kg/h (max. 1,4)', perfAmt: x => `${rng(0.3 * x.weight, 0.5 * x.weight)} µg/h` }
-        : { ...W(0.5, 1.0, 'µg'), label: '0,5–1 µg/kg (10 min)', perf: '0,5–1,4 µg/kg/h', perfAmt: x => `${rng(0.5 * x.weight, 1.4 * x.weight)} µg/h`, extra: x => `Proz. Sedierung Bolus bis 2 µg/kg: ${fmt(2 * x.weight)} µg` }),
+        : { ...W(0.5, 1.0, 'µg'), label: '0,5–1 µg/kg über 10 min', perf: '0,5–1,4 µg/kg/h', perfAmt: x => `${rng(0.5 * x.weight, 1.4 * x.weight)} µg/h`, extra: x => `Proz. Sedierung Bolus bis 2 µg/kg: ${fmt(2 * x.weight)} µg` }),
     note: 'Standardverdünnung 4 µg/ml (200 µg in 50 ml NaCl 0,9 %); nur verdünnt langsam über 10 min oder als Perfusor.',
     gl: 'Off-Label (< 18 J, Fachinfo Dexdor). AWMF S2e pädED (2026) & Kinderformularium: pädED-Prophylaxe 0,5–1 µg/kg über 10 min vor Narkoseende (oder Infusion ~0,5–0,74 µg/kg/h); Therapie 0,5 µg/kg. Cave Bradykardie/Hypotonie.' },
   { id: 'metho_r', cat: 'sed', iso: C.ind, name: 'Methohexital', route: 'rektal', ...W(30, 30, 'mg'), label: '30 mg/kg' },
@@ -232,7 +232,7 @@ const EMERGENCY = [
   { id: 'e_ca', iso: C.elec, name: 'Ca-Glukonat 10 %', route: 'i.v.', ...W(0.25, 0.5, 'ml'), max: 20, label: '0,25–0,5 ml/kg (max. 20 ml)', gl: 'ERC 2025: nicht routinemäßig bei Reanimation; bei Hyperkaliämie mit EKG-Veränderungen 0,5 ml/kg, max. 20 ml.' },
   { id: 'e_mg', iso: C.elec, name: 'Mg-Sulfat 10 %', route: 'i.v.', ...W(0.4, 0.5, 'ml'), max: 20, label: '0,4–0,5 ml/kg = 40–50 mg/kg (max. 2 g)', card: '0,5–1,0 ml/kg', gl: 'ERC 2025: Torsade de pointes 50 mg/kg, Asthma 40 mg/kg, jeweils max. 2 g (= 20 ml 10 %).' },
   { id: 'e_amio', iso: C.rhythm, name: 'Amiodaron', route: 'i.v.', ...W(5, 5, 'mg'), max: 300, conc: 50, cu: 'mg/ml', label: '5 mg/kg (max. 300 mg)', gl: 'ERC 2025: nach 3. und 5. Schock, max. 300 mg bzw. 150 mg bei 2. Gabe.' },
-  { id: 'e_adeno', iso: C.rhythm, name: 'Adenosin', route: 'i.v.', ...W(100, 100, 'µg'), max: 6000, conc: 3000, cu: 'µg/ml', label: '100–200–300 µg/kg (max. 6/12 mg)', note: '1. Gabe 100 µg/kg, schnell mit Flush.', gl: 'ERC 2025: 1. Gabe max. 6 mg, weitere Gaben max. 12 mg (bis 18 mg).', extra: c => `2. Gabe 200 µg/kg: ${fmt(Math.min(200 * c.weight, 12000))} µg · 3. Gabe 300 µg/kg: ${fmt(Math.min(300 * c.weight, 12000))} µg (je max. 12 mg)` },
+  { id: 'e_adeno', iso: C.rhythm, name: 'Adenosin', route: 'i.v.', ...W(100, 100, 'µg'), max: 6000, conc: 3000, cu: 'µg/ml', label: '100–200–300 µg/kg (max. 6/12 mg)', kgText: '1. Gabe 100 µg/kg', note: '1. Gabe 100 µg/kg, schnell mit Flush.', gl: 'ERC 2025: 1. Gabe max. 6 mg, weitere Gaben max. 12 mg (bis 18 mg).', extra: c => `2. Gabe 200 µg/kg: ${fmt(Math.min(200 * c.weight, 12000))} µg · 3. Gabe 300 µg/kg: ${fmt(Math.min(300 * c.weight, 12000))} µg (je max. 12 mg)` },
 ];
 
 /* ---------- Dosisberechnung ---------- */
@@ -256,26 +256,41 @@ const perfHTML = (r, ctx) => r.perf ? `<div class="drug-note">${modeTag('Perfuso
 // perfTable: Perfusor-Tabelle folgt direkt darunter, daher keine eigene Perfusor-Zeile
 function drugHTML(d, ctx, perfTable = false) {
   const perf = r => perfTable ? '' : perfHTML(r, ctx);
-  const head = r => `<div class="drug-head"><div class="drug-name">${labHTML(d.name, d.iso)}<span class="drug-route">${esc(d.route)}</span></div><div class="drug-dose dose-basis">${r.perf ? modeTag('Bolus') : ''}${esc(r.label || '')}${ctx.weight && !r.abs && !r.na ? ' entspricht' : ''}</div></div>`;
-  let body;
+  const note = t => t ? `<div class="drug-note">${esc(t)}</div>` : '';
+  let body = `<div class="drug-head"><div class="drug-name">${labHTML(d.name, d.iso)}<span class="drug-route">${esc(d.route)}</span></div></div>`;
   if (!ctx.weight) {
-    const r = resolve(d, { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg });
-    body = head(d.dyn ? { ...r, label: d.id === 'perf' ? '< 10 kg: 7,5 · > 10 kg: 15 mg/kg' : r.label } : r) + (r.abs ? doseLine(calc(d, { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg }), d) : '') + perf(r) + (r.note ? `<div class="drug-note">${esc(r.note)}</div>` : '');
+    const c20 = { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg };
+    const r = d.abs ? calc(d, c20) : resolve(d, c20);
+    if (d.id === 'perf') r.label = '< 10 kg: 7,5 · > 10 kg: 15 mg/kg';
+    body += doseGrid(r, d, ctx) + perf(r) + note(r.note);
   } else {
     const r = calc(d, ctx);
-    if (r.na) body = head(r) + `<div class="drug-result"><span class="na">${esc(r.na)}</span></div>`;
-    else body = head(r) + doseLine(r, d) + (r.extra ? `<div class="drug-note">${esc(r.extra(ctx))}</div>` : '') + perf(r) + (r.note ? `<div class="drug-note">${esc(r.note)}</div>` : '');
+    body += doseGrid(r, d, ctx) + (r.na ? `<div class="drug-result"><span class="na">${esc(r.na)}</span></div>` : note(r.extra && r.extra(ctx)) + perf(r) + note(r.note));
   }
   return `<div class="drug"><div class="drug-body">${body}${glHTML(d)}</div></div>`;
 }
-function doseLine(r, d) {
-  let mlBtn = '';
-  if (d.conc) {
-    const c = concOf(d);
-    mlBtn = `<button class="drug-ml" data-conc="${d.id}" aria-label="Konzentration ändern">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml<span class="c">${fmt(c)} ${esc(d.cu)}</span></button>`;
+// Dosistext teilen: „15 mg/kg“ | „6-stdl. (max. 1 g)“; bei fixer Dosis bleibt nur der Zusatz
+function splitLabel(r) {
+  const l = r.label || '';
+  if (r.abs) return ['', l.replace(/^[\d,–]+ (mg|µg)\s*/, '')];
+  const m = l.match(/^(.*?(?:mg|µg|ml)\/kg)\s*(.*)$/);
+  return m ? [m[1], m[2]] : [l, ''];
+}
+// Rechenweg in Spalten: Dosis pro kg | Dosis beim Gewicht | Volumen bei der Konzentration
+function doseGrid(r, d, ctx) {
+  const [perKg, zusatz] = splitLabel(r);
+  const rest = zusatz === r.route ? '' : zusatz.replace(/^\(([^()]*)\)$/, '$1');
+  const col = (head, val, cls = '') => `<div class="dose-col ${cls}"><span class="dose-head">${head}</span><span class="dose-val">${val}</span></div>`;
+  let cols = r.abs ? '' : col(r.perf ? 'Bolus pro kg' : 'Dosis pro kg', esc(r.aLo != null && r.kgText || perKg), 'per-kg');
+  if (r.aLo != null) {
+    const flag = r.flag === 'max' ? '<span class="flag max">Höchstdosis</span>' : r.flag === 'min' ? '<span class="flag">Mindestdosis</span>' : '';
+    cols += col(r.abs ? 'Fixe Dosis' : `bei ${ctx.weight.toLocaleString('de-DE')} kg`, `${rng(r.aLo, r.aHi)} ${esc(r.unit)}`, 'amount').replace(/<\/div>$/, `${flag}</div>`);
+    if (d.conc) {
+      const c = concOf(d);
+      cols += `<button class="dose-col drug-ml" data-conc="${d.id}" aria-label="${rng(r.aLo / c, r.aHi / c, fmtMl)} ml bei ${fmt(c)} ${esc(d.cu)}, Konzentration ändern"><span class="dose-head">bei <u>${fmt(c)} ${esc(d.cu)}</u></span><span class="dose-val">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml</span></button>`;
+    }
   }
-  const flag = r.flag === 'max' ? '<span class="flag max">Höchstdosis</span>' : r.flag === 'min' ? '<span class="flag">Mindestdosis</span>' : '';
-  return `<div class="drug-result"><span class="drug-amount">${rng(r.aLo, r.aHi)} ${esc(r.unit)}${flag}</span>${mlBtn}</div>`;
+  return `<div class="dose-grid">${cols}</div>${rest ? `<div class="drug-note">${esc(rest)}</div>` : ''}`;
 }
 const ctx = () => ({ weight: state.weight, ageMonths: state.ageMonths, fg: state.fg });
 const needWeight = () => `<div class="card empty"><div class="empty-title">Noch kein Gewicht</div>Gib oben Alter oder Gewicht ein – die Werte werden dann berechnet.</div>`;
