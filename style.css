@@ -151,6 +151,8 @@ h2:first-child { margin-top: 4px; }
 .amount .dose-val { font-size: 22px; line-height: 1.2; font-weight: 800; white-space: nowrap; }
 .amount.long { padding-left: 8px; padding-right: 8px; }
 .amount.long .dose-val { font-size: 18.5px; line-height: 1.4; }
+.amount.xlong .dose-val { font-size: 15.5px; line-height: 1.6; letter-spacing: -.02em; }
+.per-kg .dose-head { white-space: nowrap; }
 .dose-col .flag { margin: 2px 0 0; font-size: 13px; padding: 2px 7px; }
 .drug-ml { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
 .drug-ml .dose-val { color: var(--accent); }

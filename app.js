@@ -299,7 +299,7 @@ function doseGrid(r, d, ctx) {
   if (r.aLo != null) {
     const amt = `${rng(r.aLo, r.aHi)} ${esc(r.unit)}`;
     const flag = r.flag === 'max' ? '<span class="flag max">Höchstdosis</span>' : r.flag === 'min' ? '<span class="flag">Mindestdosis</span>' : '';
-    cols += col(r.abs ? 'Fixe Dosis' : `bei ${ctx.weight.toLocaleString('de-DE')} kg`, amt, amt.length > 9 && d.conc ? 'amount long' : 'amount').replace(/<\/div>$/, `${flag}</div>`);
+    cols += col(r.abs ? 'Fixe Dosis' : `bei ${ctx.weight.toLocaleString('de-DE')} kg`, amt, amt.length > 9 && d.conc ? `amount long${amt.length > 13 ? ' xlong' : ''}` : 'amount').replace(/<\/div>$/, `${flag}</div>`);
     if (d.conc) {
       const c = concOf(d);
       cols += `<button class="dose-col drug-ml" data-conc="${d.id}" aria-label="${rng(r.aLo / c, r.aHi / c, fmtMl)} ml bei ${fmt(c)} ${esc(d.cu)}, Konzentration ändern"><span class="dose-head">bei <u>${fmt(c)} ${esc(d.cu)}</u></span><span class="dose-val">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml</span></button>`;
