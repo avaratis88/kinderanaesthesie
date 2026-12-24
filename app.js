@@ -101,8 +101,8 @@ const concOf = d => concOverrides[d.id] ?? d.conc;
 
 /* ---------- Medikamente lt. Karte ----------
    lo/hi pro kg · unit · max · min · abs:[lo,hi] (fixe Dosis) · conc/cu (für ml) · minM (Mindestalter in Monaten)
-   label: Dosistext wie auf der Karte · extra(ctx): Zusatzzeile
-   perf: Dosisrate für den Perfusor, perfAmt(ctx): ausgerechnete Rate – kennzeichnet die Karte mit „Bolus“ und „Perfusor“
+   label: Dosistext wie auf der Karte · kgText: Dosis pro kg, auf die sich das Ergebnis bezieht (falls label mehrere Gaben nennt) · extra(ctx): Zusatzzeile
+   perf: Dosisrate für den Perfusor (Text) · pump: Eintrag in PUMPS (Konzentration) · rates: Laufraten-Vorschläge, Zahl oder [Zahl, Hinweis] · perfAmt(ctx): ausgerechnete Rate, wenn keine Konzentration hinterlegt ist
 */
 // Etikettgruppen nach DIVI-Standard / ISO 26825 (Farben in style.css, .lab-*)
 const C = {
@@ -133,14 +133,14 @@ const DRUGS = [
     gl: 'Fachinfo Midazolam: Sedierung i.v. titrieren, 6 m–5 a 0,05–0,1 mg/kg, 6–12 a 0,025–0,05 mg/kg. Unter 6 Monaten nur mit besonderer Vorsicht. Die Kartendosis gilt für nasal.' },
   { id: 'esket_n', cat: 'sed', iso: C.ind, name: 'Esketamin', alias: 'Ketanest', route: 'nasal', ...W(2, 4, 'mg'), conc: 25, cu: 'mg/ml', label: '(2–)4 mg/kg' },
   { id: 'esket_analg', cat: 'sed', iso: C.ind, name: 'Esketamin (Analgesie / Sedierung)', alias: 'Ketanest', route: 'i.v.', ...W(0.125, 0.5, 'mg'), conc: 5, cu: 'mg/ml', label: '0,125–0,5 mg/kg',
-    perf: '0,125–0,5 mg/kg/h (Analgesie, beatmet bis 1,5 mg/kg/h)', perfAmt: c => `${rng(0.125 * c.weight, 0.5 * c.weight)} mg/h`,
+    perf: '0,125–0,5 mg/kg/h (Analgesie, beatmet bis 1,5 mg/kg/h)', pump: 'p_esket', rates: [0.125, 0.5, [1.5, 'nur beatmet']],
     gl: 'Kinderformularium & Fachinfo: 0,125–0,25 mg/kg zur Analgesie, bis 0,5 mg/kg zur prozeduralen Sedierung, langsam i.v. Unter 3 Monaten besondere Vorsicht.' },
   { id: 'dexmed_iv', cat: 'sed', iso: C.ind, name: 'Dexmedetomidin', alias: 'Dexdor', route: 'i.v.', conc: 4, cu: 'µg/ml',
     dyn: c => c.fg
-      ? { ...W(0.2, 0.3, 'µg'), label: 'FG: 0,2–0,3 µg/kg', extra: () => 'Über 10 min', perf: '0,2–0,3 µg/kg/h (max. 1)', perfAmt: x => `${rng(0.2 * x.weight, 0.3 * x.weight)} µg/h` }
+      ? { ...W(0.2, 0.3, 'µg'), label: 'FG: 0,2–0,3 µg/kg', extra: () => 'Über 10 min', perf: '0,2–0,3 µg/kg/h (max. 1)', pump: 'p_dexmed', rates: [0.2, 0.3], perfNote: 'Perfusor max. 1 µg/kg/h' }
       : (c.ageMonths === 0
-        ? { ...W(0.3, 0.5, 'µg'), label: 'NG: 0,3–0,5 µg/kg', extra: () => 'Über 10 min', perf: '0,3–0,5 µg/kg/h (max. 1,4)', perfAmt: x => `${rng(0.3 * x.weight, 0.5 * x.weight)} µg/h` }
-        : { ...W(0.5, 1.0, 'µg'), label: '0,5–1 µg/kg (10 min)', perf: '0,5–1,4 µg/kg/h', perfAmt: x => `${rng(0.5 * x.weight, 1.4 * x.weight)} µg/h`, extra: x => `Proz. Sedierung Bolus bis 2 µg/kg: ${fmt(2 * x.weight)} µg` }),
+        ? { ...W(0.3, 0.5, 'µg'), label: 'NG: 0,3–0,5 µg/kg', extra: () => 'Über 10 min', perf: '0,3–0,5 µg/kg/h (max. 1,4)', pump: 'p_dexmed', rates: [0.3, 0.5], perfNote: 'Perfusor max. 1,4 µg/kg/h' }
+        : { ...W(0.5, 1.0, 'µg'), label: '0,5–1 µg/kg über 10 min', perf: '0,5–1,4 µg/kg/h', pump: 'p_dexmed', rates: [0.5, 1, 1.4], extra: x => `Proz. Sedierung Bolus bis 2 µg/kg: ${fmt(2 * x.weight)} µg` }),
     note: 'Standardverdünnung 4 µg/ml (200 µg in 50 ml NaCl 0,9 %); nur verdünnt langsam über 10 min oder als Perfusor.',
     gl: 'Off-Label (< 18 J, Fachinfo Dexdor). AWMF S2e pädED (2026) & Kinderformularium: pädED-Prophylaxe 0,5–1 µg/kg über 10 min vor Narkoseende (oder Infusion ~0,5–0,74 µg/kg/h); Therapie 0,5 µg/kg. Cave Bradykardie/Hypotonie.' },
   { id: 'metho_r', cat: 'sed', iso: C.ind, name: 'Methohexital', route: 'rektal', ...W(30, 30, 'mg'), label: '30 mg/kg' },
@@ -154,19 +154,19 @@ const DRUGS = [
   // Hypnotika
   { id: 'thio', cat: 'hyp', iso: C.ind, name: 'Thiopental', route: 'i.v.', ...W(3, 7, 'mg'), conc: 25, cu: 'mg/ml', label: '3–7 mg/kg' },
   { id: 'metho_iv', cat: 'hyp', iso: C.ind, name: 'Methohexital', route: 'i.v.', ...W(1, 3, 'mg'), conc: 10, cu: 'mg/ml', label: '1–3 mg/kg' },
-  { id: 'propofol', cat: 'hyp', iso: C.ind, name: 'Propofol', route: 'i.v.', ...W(3, 6, 'mg'), conc: 10, cu: 'mg/ml', label: '3–6 mg/kg', perf: '4–8–10 mg/kg/h (10 mg/ml)', perfAmt: c => `${fmt(4 * c.weight)}–${fmt(8 * c.weight)}–${fmt(10 * c.weight)} mg/h` },
+  { id: 'propofol', cat: 'hyp', iso: C.ind, name: 'Propofol', route: 'i.v.', ...W(3, 6, 'mg'), conc: 10, cu: 'mg/ml', label: '3–6 mg/kg', perf: '4–8–10 mg/kg/h (10 mg/ml)', pump: 'p_prop', rates: [4, 6, [8, 'Standard'], 10] },
   { id: 'etomidat', cat: 'hyp', iso: C.ind, name: 'Etomidat', route: 'i.v.', ...W(0.2, 0.3, 'mg'), conc: 2, cu: 'mg/ml', label: '0,2–0,3 mg/kg' },
   { id: 'esket_iv', cat: 'hyp', iso: C.ind, name: 'Esketamin', alias: 'Ketanest', route: 'i.v.', ...W(0.5, 1, 'mg'), conc: 5, cu: 'mg/ml', label: '0,5–1 mg/kg', card: '1–2 mg/kg',
-    extra: c => `Nachinjektion 0,25–0,5 mg/kg alle 10–15 min: ${rng(0.25 * c.weight, 0.5 * c.weight)} mg`, perf: '0,5–3 mg/kg/h', perfAmt: c => `${rng(0.5 * c.weight, 3 * c.weight)} mg/h`,
+    extra: c => `Nachinjektion 0,25–0,5 mg/kg alle 10–15 min: ${rng(0.25 * c.weight, 0.5 * c.weight)} mg`, perf: '0,5–3 mg/kg/h', pump: 'p_esket', rates: [0.5, 1, 3],
     gl: 'Fachinfo Ketanest S & Kinderformularium: Einleitung 0,5–1 mg/kg langsam i.v. (über 60 s), Aufrechterhaltung halbe Dosis oder Perfusor 0,5–3 mg/kg/h. Unter 3 Monaten besondere Vorsicht.' },
   { id: 'esket_im', cat: 'hyp', iso: C.ind, name: 'Esketamin', alias: 'Ketanest', route: 'i.m.', ...W(2, 4, 'mg'), conc: 25, cu: 'mg/ml', label: '2–4 mg/kg' },
 
   // Opioide
   { id: 'fenta', cat: 'opioid', iso: C.opi, name: 'Fentanyl', route: 'i.v.', ...W(1, 5, 'µg'), conc: 50, cu: 'µg/ml', label: '1–5 µg/kg', extra: c => `„Kardiodosis“ 10–50 µg/kg: ${rng(10 * c.weight, 50 * c.weight)} µg` },
   { id: 'fenta_in', cat: 'opioid', iso: C.opi, name: 'Fentanyl', route: 'intranasal', ...W(2, 2, 'µg'), max: 100, conc: 50, cu: 'µg/ml', label: '2 µg/kg (max. 100 µg)' },
-  { id: 'sufen', cat: 'opioid', iso: C.opi, name: 'Sufentanil', route: 'i.v.', ...W(0.1, 1.0, 'µg'), conc: 5, cu: 'µg/ml', label: '0,1–1,0 µg/kg', perf: '0,1–1,0 µg/kg/h', perfAmt: c => `${rng(0.1 * c.weight, 1 * c.weight)} µg/h`, note: 'ml/h siehe Reiter Infusion.' },
-  { id: 'alfen', cat: 'opioid', iso: C.opi, name: 'Alfentanil', route: 'i.v.', ...W(5, 50, 'µg'), conc: 500, cu: 'µg/ml', label: '5–50 µg/kg', perf: '10–100 µg/kg/h', perfAmt: c => `${rng(10 * c.weight, 100 * c.weight)} µg/h`, note: 'ml/h siehe Reiter Infusion.' },
-  { id: 'remi', cat: 'opioid', iso: C.opi, name: 'Remifentanil', route: 'i.v.', ...W(0.5, 2, 'µg'), conc: 20, cu: 'µg/ml', label: '0,5–2 µg/kg', perf: '0,1–1,0 µg/kg/min', perfAmt: c => `${rng(0.1 * c.weight, 1 * c.weight)} µg/min`, note: 'ml/h siehe Reiter Infusion.' },
+  { id: 'sufen', cat: 'opioid', iso: C.opi, name: 'Sufentanil', route: 'i.v.', ...W(0.1, 1.0, 'µg'), conc: 5, cu: 'µg/ml', label: '0,1–1,0 µg/kg', perf: '0,1–1,0 µg/kg/h', pump: 'p_sufen', rates: [0.1, 0.5, 1] },
+  { id: 'alfen', cat: 'opioid', iso: C.opi, name: 'Alfentanil', route: 'i.v.', ...W(5, 50, 'µg'), conc: 500, cu: 'µg/ml', label: '5–50 µg/kg', perf: '10–100 µg/kg/h', pump: 'p_alfen', rates: [10, 50, 100] },
+  { id: 'remi', cat: 'opioid', iso: C.opi, name: 'Remifentanil', route: 'i.v.', ...W(0.5, 2, 'µg'), conc: 20, cu: 'µg/ml', label: '0,5–2 µg/kg', perf: '0,1–1,0 µg/kg/min', pump: 'p_remi', rates: [0.1, 0.2, 0.5, 1] },
   { id: 'piri', cat: 'opioid', iso: C.opi, name: 'Piritramid', route: 'i.v.', ...W(50, 100, 'µg'), conc: 1000, cu: 'µg/ml', label: '50–100 µg/kg Boli (titrieren)', extra: c => `PCA: Bolus 30 µg/kg = ${fmt(30 * c.weight)} µg · Sperrzeit 10–15 min · 4-h-Max. 0,4 mg/kg = ${fmt(0.4 * c.weight)} mg` },
   { id: 'morph', cat: 'opioid', iso: C.opi, name: 'Morphin', route: 'i.v.', ...W(25, 50, 'µg'), conc: 1000, cu: 'µg/ml', label: '25–50 (–100) µg/kg', extra: c => `Bis 100 µg/kg: ${fmt(100 * c.weight)} µg` },
   { id: 'nalbu', cat: 'opioid', iso: C.opi, name: 'Nalbuphin', route: 'i.v.', ...W(0.1, 0.2, 'mg'), max: 20, conc: 10, cu: 'mg/ml', label: '0,1–0,2 mg/kg (max. 20 mg)', extra: c => `Intranasal 0,4 mg/kg: ${fmt(Math.min(0.4 * c.weight, 20))} mg (max. 20 mg)`, perf: '1 mg/kg/24 h', perfAmt: c => `${fmt(c.weight)} mg/24 h` },
@@ -232,7 +232,7 @@ const EMERGENCY = [
   { id: 'e_ca', iso: C.elec, name: 'Ca-Glukonat 10 %', route: 'i.v.', ...W(0.25, 0.5, 'ml'), max: 20, label: '0,25–0,5 ml/kg (max. 20 ml)', gl: 'ERC 2025: nicht routinemäßig bei Reanimation; bei Hyperkaliämie mit EKG-Veränderungen 0,5 ml/kg, max. 20 ml.' },
   { id: 'e_mg', iso: C.elec, name: 'Mg-Sulfat 10 %', route: 'i.v.', ...W(0.4, 0.5, 'ml'), max: 20, label: '0,4–0,5 ml/kg = 40–50 mg/kg (max. 2 g)', card: '0,5–1,0 ml/kg', gl: 'ERC 2025: Torsade de pointes 50 mg/kg, Asthma 40 mg/kg, jeweils max. 2 g (= 20 ml 10 %).' },
   { id: 'e_amio', iso: C.rhythm, name: 'Amiodaron', route: 'i.v.', ...W(5, 5, 'mg'), max: 300, conc: 50, cu: 'mg/ml', label: '5 mg/kg (max. 300 mg)', gl: 'ERC 2025: nach 3. und 5. Schock, max. 300 mg bzw. 150 mg bei 2. Gabe.' },
-  { id: 'e_adeno', iso: C.rhythm, name: 'Adenosin', route: 'i.v.', ...W(100, 100, 'µg'), max: 6000, conc: 3000, cu: 'µg/ml', label: '100–200–300 µg/kg (max. 6/12 mg)', note: '1. Gabe 100 µg/kg, schnell mit Flush.', gl: 'ERC 2025: 1. Gabe max. 6 mg, weitere Gaben max. 12 mg (bis 18 mg).', extra: c => `2. Gabe 200 µg/kg: ${fmt(Math.min(200 * c.weight, 12000))} µg · 3. Gabe 300 µg/kg: ${fmt(Math.min(300 * c.weight, 12000))} µg (je max. 12 mg)` },
+  { id: 'e_adeno', iso: C.rhythm, name: 'Adenosin', route: 'i.v.', ...W(100, 100, 'µg'), max: 6000, conc: 3000, cu: 'µg/ml', label: '100–200–300 µg/kg (max. 6/12 mg)', kgText: '1. Gabe 100 µg/kg', note: '1. Gabe 100 µg/kg, schnell mit Flush.', gl: 'ERC 2025: 1. Gabe max. 6 mg, weitere Gaben max. 12 mg (bis 18 mg).', extra: c => `2. Gabe 200 µg/kg: ${fmt(Math.min(200 * c.weight, 12000))} µg · 3. Gabe 300 µg/kg: ${fmt(Math.min(300 * c.weight, 12000))} µg (je max. 12 mg)` },
 ];
 
 /* ---------- Dosisberechnung ---------- */
@@ -252,28 +252,53 @@ function calc(d, ctx) {
 }
 const glHTML = d => (d.gl || d.card) ? `<div class="drug-gl"><span class="gl-badge">Leitlinie</span>${d.gl ? esc(d.gl) : ''}${d.card ? `<span class="gl-card">Karte: ${esc(d.card)}</span>` : ''}</div>` : '';
 const modeTag = t => `<span class="mode">${t}:</span> `;
-const perfHTML = (r, ctx) => r.perf ? `<div class="drug-note">${modeTag('Perfusor')}${esc(r.perf)}${ctx.weight && r.perfAmt ? ` <span class="eq">entspricht <strong>${esc(r.perfAmt(ctx))}</strong></span>` : ''}</div>` : '';
+function perfHTML(r, ctx) {
+  if (!r.perf) return '';
+  if (!ctx.weight || !r.rates) return `<div class="drug-note">${modeTag('Perfusor')}${esc(r.perf)}${ctx.weight && r.perfAmt ? ` <span class="eq">entspricht <strong>${esc(r.perfAmt(ctx))}</strong></span>` : ''}</div>`;
+  const p = pumpById(r.pump), conc = pumpSt(p).conc;
+  const rows = r.rates.map(x => {
+    const [rate, hint] = Array.isArray(x) ? x : [x], s = { rate, conc };
+    return `<span class="rate-kg">${de(rate, 3)} ${esc(p.ru)}${hint ? ` <small>${esc(hint)}</small>` : ''}</span><span class="rate-dose">${pumpDose(p, s, ctx.weight)}</span><span class="rate-ml">${fmtMl(pumpMlh(p, s, ctx.weight))} ml/h</span>`;
+  }).join('');
+  return `<div class="rate-grid"><span class="dose-head"><strong>Perfusor</strong> pro kg</span><span class="dose-head">bei ${ctx.weight.toLocaleString('de-DE')} kg</span><button class="rate-conc dose-head" data-conc="${p.id}" aria-label="Perfusor-Konzentration ${fmt(conc)} ${esc(p.cu)} ändern">bei <u>${fmt(conc)} ${esc(p.cu)}</u></button>${rows}</div>${r.perfNote ? `<div class="drug-note">${esc(r.perfNote)}</div>` : ''}`;
+}
 function drugHTML(d, ctx) {
-  const head = r => `<div class="drug-head"><div class="drug-name">${labHTML(d.name, d.iso)}<span class="drug-route">${esc(d.route)}</span></div><div class="drug-dose dose-basis">${r.perf ? modeTag('Bolus') : ''}${esc(r.label || '')}${ctx.weight && !r.abs && !r.na ? ' entspricht' : ''}</div></div>`;
-  let body;
+  const perf = r => perfHTML(r, ctx);
+  const note = t => t ? `<div class="drug-note">${esc(t)}</div>` : '';
+  let body = `<div class="drug-head"><div class="drug-name">${labHTML(d.name, d.iso)}<span class="drug-route">${esc(d.route)}</span></div></div>`;
   if (!ctx.weight) {
-    const r = resolve(d, { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg });
-    body = head(d.dyn ? { ...r, label: d.id === 'perf' ? '< 10 kg: 7,5 · > 10 kg: 15 mg/kg' : r.label } : r) + (r.abs ? doseLine(calc(d, { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg }), d) : '') + perfHTML(r, ctx) + (r.note ? `<div class="drug-note">${esc(r.note)}</div>` : '');
+    const c20 = { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg };
+    const r = d.abs ? calc(d, c20) : resolve(d, c20);
+    if (d.id === 'perf') r.label = '< 10 kg: 7,5 · > 10 kg: 15 mg/kg';
+    body += doseGrid(r, d, ctx) + perf(r) + note(r.note);
   } else {
     const r = calc(d, ctx);
-    if (r.na) body = head(r) + `<div class="drug-result"><span class="na">${esc(r.na)}</span></div>`;
-    else body = head(r) + doseLine(r, d) + (r.extra ? `<div class="drug-note">${esc(r.extra(ctx))}</div>` : '') + perfHTML(r, ctx) + (r.note ? `<div class="drug-note">${esc(r.note)}</div>` : '');
+    body += doseGrid(r, d, ctx) + (r.na ? `<div class="drug-result"><span class="na">${esc(r.na)}</span></div>` : note(r.extra && r.extra(ctx)) + perf(r) + note(r.note));
   }
   return `<div class="drug"><div class="drug-body">${body}${glHTML(d)}</div></div>`;
 }
-function doseLine(r, d) {
-  let mlBtn = '';
-  if (d.conc) {
-    const c = concOf(d);
-    mlBtn = `<button class="drug-ml" data-conc="${d.id}" aria-label="Konzentration ändern">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml<span class="c">${fmt(c)} ${esc(d.cu)}</span></button>`;
+// Dosistext teilen: „15 mg/kg“ | „6-stdl. (max. 1 g)“; bei fixer Dosis bleibt nur der Zusatz
+function splitLabel(r) {
+  const l = r.label || '';
+  if (r.abs) return ['', l.replace(/^[\d,–]+ (mg|µg)\s*/, '')];
+  const m = l.match(/^(.*?(?:mg|µg|ml)\/kg)\s*(.*)$/);
+  return m ? [m[1], m[2]] : [l, ''];
+}
+// Rechenweg in Spalten: Dosis pro kg | Dosis beim Gewicht | Volumen bei der Konzentration
+function doseGrid(r, d, ctx) {
+  const [perKg, zusatz] = splitLabel(r);
+  const rest = zusatz === r.route ? '' : zusatz.replace(/^\(([^()]*)\)$/, '$1');
+  const col = (head, val, cls = '') => `<div class="dose-col ${cls}"><span class="dose-head">${head}</span><span class="dose-val">${val}</span></div>`;
+  let cols = r.abs ? '' : col(r.perf ? 'Bolus pro kg' : 'Dosis pro kg', esc(r.aLo != null && r.kgText || perKg), 'per-kg');
+  if (r.aLo != null) {
+    const flag = r.flag === 'max' ? '<span class="flag max">Höchstdosis</span>' : r.flag === 'min' ? '<span class="flag">Mindestdosis</span>' : '';
+    cols += col(r.abs ? 'Fixe Dosis' : `bei ${ctx.weight.toLocaleString('de-DE')} kg`, `${rng(r.aLo, r.aHi)} ${esc(r.unit)}`, 'amount').replace(/<\/div>$/, `${flag}</div>`);
+    if (d.conc) {
+      const c = concOf(d);
+      cols += `<button class="dose-col drug-ml" data-conc="${d.id}" aria-label="${rng(r.aLo / c, r.aHi / c, fmtMl)} ml bei ${fmt(c)} ${esc(d.cu)}, Konzentration ändern"><span class="dose-head">bei <u>${fmt(c)} ${esc(d.cu)}</u></span><span class="dose-val">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml</span></button>`;
+    }
   }
-  const flag = r.flag === 'max' ? '<span class="flag max">Höchstdosis</span>' : r.flag === 'min' ? '<span class="flag">Mindestdosis</span>' : '';
-  return `<div class="drug-result"><span class="drug-amount">${rng(r.aLo, r.aHi)} ${esc(r.unit)}${flag}</span>${mlBtn}</div>`;
+  return `<div class="dose-grid">${cols}</div>${rest ? `<div class="drug-note">${esc(rest)}</div>` : ''}`;
 }
 const ctx = () => ({ weight: state.weight, ageMonths: state.ageMonths, fg: state.fg });
 const needWeight = () => `<div class="card empty"><div class="empty-title">Noch kein Gewicht</div>Gib oben Alter oder Gewicht ein – die Werte werden dann berechnet.</div>`;
@@ -408,6 +433,8 @@ const PUMPS = [
   { grp: 'Inotrope & vasoaktive Med.', id: 'p_ntg', name: 'Nitroglycerin', rate: 1, ru: 'µg/kg/min', conc: 1000, cu: 'µg/ml', range: '1–20' },
 ];
 const pumpState = {};
+const pumpById = id => PUMPS.find(p => p.id === id);
+const pumpSt = p => pumpState[p.id] || (pumpState[p.id] = { rate: p.rate, conc: p.conc });
 let hbStart = 12, hbMin = 7;
 const pumpMlh = (p, s, w) => { const perH = p.ru.endsWith('/min') ? s.rate * w * 60 : s.rate * w; return s.conc > 0 ? perH / s.conc : NaN; };
 const pumpDose = (p, s, w) => p.ru.endsWith('/min') ? `${fmt(s.rate * w)} µg/min` : `${fmt(s.rate * w)} ${p.ru.split('/')[0]}/h`;
@@ -457,7 +484,7 @@ function bpRows(bp) {
     <div class="row"><span class="row-label">½ über nächste 16 h</span><span class="row-value">${fmt(bp / 2)} ml · ${fmt(bp / 32)} ml/h</span></div>`;
 }
 function pumpRow(p, w) {
-  const s = pumpState[p.id] || (pumpState[p.id] = { rate: p.rate, conc: p.conc });
+  const s = pumpSt(p);
   return `<div class="drug"><div class="drug-body">
     <div class="drug-head"><div class="drug-name">${esc(p.name)}</div><div class="drug-dose">${p.range} ${esc(p.ru)}</div></div>
     <div class="pump-grid">
@@ -541,14 +568,7 @@ function indBodyHTML() {
     const chips = sl.opts.map(o => `<button class="chip ${indSel[sl.k] === o ? 'active' : ''}" data-ind="${sl.k}" data-opt="${o}">${SHORT[o]}</button>`).join('');
     const sel = indSel[sl.k];
     const body = sel === 'none' ? `<div class="drug"><div class="drug-body"><div class="drug-head"><div class="drug-name">Kein Relaxans</div></div><div class="drug-note">z. B. Larynxmaske oder Intubation ohne Relaxierung</div></div></div>` : drugHTML(drugById(sel), c);
-    let pump = '';
-    if (sel === 'propofol') {
-      const rates = [4, 6, 8, 10];
-      pump = `<div class="pump-head">Perfusor Propofol 10 mg/ml · 4–8–10 mg/kg/h</div>` + (w
-        ? rates.map(r => `<div class="row"><span class="row-label">${r} mg/kg/h${r === 8 ? ' (Standard)' : ''}</span><span class="row-value">${fmtMl(r * w / 10)} ml/h<br><span class="drug-dose">${fmt(r * w)} mg/h</span></span></div>`).join('')
-        : `<div class="row"><span class="row-label">ml/h = mg/kg/h × kg ÷ 10</span><span class="row-value">–</span></div>`);
-    }
-    html += `<div class="ind-slot"><div class="ind-title">${sl.title}</div><div class="chips">${chips}</div><div class="card">${body}${pump}</div></div>`;
+    html += `<div class="ind-slot"><div class="ind-title">${sl.title}</div><div class="chips">${chips}</div><div class="card">${body}</div></div>`;
   }
 
   // Prophylaxe & Analgesie
@@ -627,22 +647,23 @@ $('#main').addEventListener('input', e => {
     $('#mabl').textContent = isFinite(mabl) ? `${fmt(mabl)} ml` : '–'; return;
   }
   if (t.dataset.pump) {
-    const p = PUMPS.find(x => x.id === t.dataset.pump), s = pumpState[p.id];
+    const p = pumpById(t.dataset.pump), s = pumpSt(p);
     s[t.dataset.k] = num(t.value);
     $(`[data-pumpout="${p.id}"]`).textContent = `${fmtMl(pumpMlh(p, s, w))} ml/h`;
     $(`[data-pumpdose="${p.id}"]`).textContent = pumpDose(p, s, w);
+    if (t.dataset.k === 'conc') { render('medikamente'); render('einleitung'); }
   }
 });
 
 /* Konzentrations-Dialog */
 let concTarget = null;
 function openConc(id) {
-  const d = drugById(id);
+  const pump = pumpById(id), d = pump || drugById(id);
   if (!d) return;
   concTarget = d;
-  $('#concTitle').textContent = `${d.name} ${d.route}`;
+  $('#concTitle').textContent = pump ? `Perfusor ${d.name}` : `${d.name} ${d.route}`;
   $('#concSub').textContent = `Standard: ${fmt(d.conc)} ${d.cu}. Gilt bis zum Schließen der App.`;
-  $('#concInput').value = concOf(d);
+  $('#concInput').value = pump ? pumpSt(pump).conc : concOf(d);
   $('#concUnit').textContent = d.cu;
   $('#concDialog').showModal();
   setTimeout(() => $('#concInput').select(), 50);
@@ -650,10 +671,11 @@ function openConc(id) {
 $('#concDialog').addEventListener('close', () => {
   const v = $('#concDialog').returnValue;
   if (!concTarget) return;
-  if (v === 'ok') { const n = num($('#concInput').value); if (n > 0) concOverrides[concTarget.id] = n; }
-  else if (v === 'default') delete concOverrides[concTarget.id];
+  const isPump = PUMPS.includes(concTarget), n = num($('#concInput').value);
+  if (v === 'ok' && n > 0) { if (isPump) pumpSt(concTarget).conc = n; else concOverrides[concTarget.id] = n; }
+  else if (v === 'default') { if (isPump) pumpSt(concTarget).conc = concTarget.conc; else delete concOverrides[concTarget.id]; }
   concTarget = null;
-  render('medikamente'); render('notfall'); render('einleitung');
+  render('medikamente'); render('notfall'); render('einleitung'); render('infusion');
 });
 
 readInputs(); render();
