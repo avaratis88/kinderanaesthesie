@@ -102,6 +102,8 @@ const concOf = d => concOverrides[d.id] ?? d.conc;
 /* ---------- Medikamente lt. Karte ----------
    lo/hi pro kg · unit · max · min · abs:[lo,hi] (fixe Dosis) · conc/cu (für ml) · minM (Mindestalter in Monaten)
    label: Dosistext wie auf der Karte · kgText: Dosis pro kg, auf die sich das Ergebnis bezieht (falls label mehrere Gaben nennt) · extra(ctx): Zusatzzeile
+   warn: kurzer, immer sichtbarer Sicherheitshinweis · gl/card: Quelle, eingeklappt hinter dem i-Knopf
+   note/extra liegen eingeklappt hinter dem i-Knopf, außer mit show: true (Notfall, LA-Volumina)
    perf: Dosisrate für den Perfusor (Text) · pump: Eintrag in PUMPS (Konzentration) · rates: Laufraten-Vorschläge, Zahl oder [Zahl, Hinweis] · perfAmt(ctx): ausgerechnete Rate, wenn keine Konzentration hinterlegt ist
 */
 // Etikettgruppen nach DIVI-Standard / ISO 26825 (Farben in style.css, .lab-*)
@@ -112,37 +114,42 @@ const C = {
 const labHTML = (name, iso = C.oth) => `<span class="lab lab-${iso}">${esc(name)}</span>`;
 const CATS = [
   ['alle', 'Alle'], ['praemed', 'Prämedikation'], ['sed', 'Sedativa / Antikonvulsiva'], ['hyp', 'Hypnotika'], ['opioid', 'Opioide'],
-  ['relax', 'Muskelrelaxanzien'], ['antag', 'Antagonisten'], ['analg', 'Nicht-Opioidanalgetika'], ['sonst', 'Sonstige'], ['ab', 'Antibiotika']
+  ['relax', 'Muskelrelaxanzien'], ['antag', 'Antagonisten'], ['analg', 'Nicht-Opioidanalgetika'], ['sonst', 'Sonstige'], ['ab', 'Antibiotika'],
+  ['notfall', 'Notfall'], ['vaso', 'Inotrope / Vasoaktiva'], ['la', 'Lokalanästhetika']
 ];
 const W = (lo, hi, unit) => ({ lo, hi, unit });
 
 const DRUGS = [
   // Prämedikation
-  { id: 'mida_po', cat: 'praemed', iso: C.benzo, name: 'Midazolam', route: 'p.o./rekt.', ...W(0.5, 0.5, 'mg'), max: 15, label: '0,5 mg/kg', note: 'Max. 15 mg (vgl. Sedativa).' },
+  { id: 'mida_po', cat: 'praemed', iso: C.benzo, name: 'Midazolam', route: 'p.o./rekt.', ...W(0.5, 0.5, 'mg'), max: 15, label: '0,5 mg/kg (max. 15 mg)' },
   { id: 'clon_po', cat: 'praemed', iso: C.dilat, name: 'Clonidin', route: 'p.o.', ...W(4, 4, 'µg'), label: '4 µg/kg' },
-  { id: 'dexmed_nas', cat: 'praemed', iso: C.ind, name: 'Dexmedetomidin', alias: 'Dexdor', route: 'intranasal', ...W(1, 2, 'µg'), minM: 6, max: 200, conc: 100, cu: 'µg/ml', label: '1–2 µg/kg (≥ 6 m)',
-    extra: c => `Prozedurale Sedierung 2–3 µg/kg: ${rng(Math.min(2 * c.weight, 200), Math.min(3 * c.weight, 200))} µg (= ${rng(Math.min(2 * c.weight, 200) / concOf(drugById('dexmed_nas')), Math.min(3 * c.weight, 200) / concOf(drugById('dexmed_nas')), fmtMl)} ml, max. 200 µg)`,
-    note: 'Unverdünnte 100-µg/ml-Lösung per MAD-Zerstäuber auf beide Nasenlöcher, 30–45 min vor Einleitung.',
+  { id: 'dexmed_nas', warn: 'Off-Label', cat: 'praemed', iso: C.ind, name: 'Dexmedetomidin', alias: 'Dexdor', route: 'intranasal', ...W(1, 2, 'µg'), minM: 6, max: 200, conc: 100, cu: 'µg/ml', label: '1–2 µg/kg (≥ 6 m)',
+    extra: c => `Proz. Sedierung 2–3 µg/kg: ${rng(Math.min(2 * c.weight, 200), Math.min(3 * c.weight, 200))} µg (= ${rng(Math.min(2 * c.weight, 200) / concOf(drugById('dexmed_nas')), Math.min(3 * c.weight, 200) / concOf(drugById('dexmed_nas')), fmtMl)} ml, max. 200 µg)`,
+    note: 'unverdünnt per MAD, 30–45 min vorher',
     gl: 'Off-Label (< 18 J, Fachinfo Dexdor). Kinderformularium & AWMF S2e pädED (2026): Prämedikation 1–2 µg/kg (2 µg/kg beste pädED-Prophylaxe), prozedurale Sedierung 2–3 µg/kg, max. Gesamtdosis 200 µg.' },
+  { id: 'clon_nas', warn: 'Off-Label, Dosis nur aus Studien', cat: 'praemed', iso: C.dilat, name: 'Clonidin', route: 'intranasal', ...W(4, 4, 'µg'), max: 150, conc: 150, cu: 'µg/ml', label: '4 µg/kg (max. 150 µg)',
+    note: 'unverdünnt per MAD, mind. 45 min vorher',
+    glHead: 'Studien', gl: 'Off-Label, nicht auf der Karte. Weder Kinderformularium noch AWMF S2e pädED (2026) nennen eine nasale Dosis; 4 µg/kg aus RCTs (Almenrader 2007, Mitra 2014, Keskes 2023), Höchstdosis von oral übernommen (Kinderformularium). Wirkbeginn langsam, Resorption als Tropfen unzuverlässig (Almenrader 2009).' },
   { id: 'lora_buc', cat: 'praemed', iso: C.benzo, name: 'Lorazepam', route: 'bukkal', ...W(0.1, 0.1, 'mg'), max: 2.5, label: '0,1 mg/kg (max. 2,5 mg)' },
 
   // (Analgo-)Sedativa / Antikonvulsiva
   { id: 'mida_nas', cat: 'sed', iso: C.benzo, name: 'Midazolam', route: 'nasal', ...W(0.2, 0.5, 'mg'), max: 15, conc: 5, cu: 'mg/ml', label: '(0,2–)0,5 mg/kg (max. 15 mg)' },
-  { id: 'mida_iv', cat: 'sed', iso: C.benzo, name: 'Midazolam', route: 'i.v.', conc: 1, cu: 'mg/ml', card: '(0,2–)0,5 mg/kg i.v./nasal',
+  { id: 'mida_iv', warn: 'Besondere Vorsicht < 6 Monate', cat: 'sed', iso: C.benzo, name: 'Midazolam', route: 'i.v.', conc: 1, cu: 'mg/ml', card: '(0,2–)0,5 mg/kg i.v./nasal',
     dyn: c => c.ageMonths != null && c.ageMonths >= 72 ? { ...W(0.025, 0.05, 'mg'), max: 10, label: '0,025–0,05 mg/kg (6–12 a, gesamt < 10 mg)' } : { ...W(0.05, 0.1, 'mg'), max: 6, label: '0,05–0,1 mg/kg (6 m–5 a, gesamt < 6 mg)' },
     gl: 'Fachinfo Midazolam: Sedierung i.v. titrieren, 6 m–5 a 0,05–0,1 mg/kg, 6–12 a 0,025–0,05 mg/kg. Unter 6 Monaten nur mit besonderer Vorsicht. Die Kartendosis gilt für nasal.' },
   { id: 'esket_n', cat: 'sed', iso: C.ind, name: 'Esketamin', alias: 'Ketanest', route: 'nasal', ...W(2, 4, 'mg'), conc: 25, cu: 'mg/ml', label: '(2–)4 mg/kg' },
-  { id: 'esket_analg', cat: 'sed', iso: C.ind, name: 'Esketamin (Analgesie / Sedierung)', alias: 'Ketanest', route: 'i.v.', ...W(0.125, 0.5, 'mg'), conc: 5, cu: 'mg/ml', label: '0,125–0,5 mg/kg',
+  { id: 'esket_analg', warn: 'Besondere Vorsicht < 3 Monate', cat: 'sed', iso: C.ind, name: 'Esketamin (Analgesie / Sedierung)', alias: 'Ketanest', route: 'i.v.', ...W(0.125, 0.5, 'mg'), conc: 5, cu: 'mg/ml', label: '0,125–0,5 mg/kg',
     perf: '0,125–0,5 mg/kg/h (Analgesie, beatmet bis 1,5 mg/kg/h)', pump: 'p_esket', rates: [0.125, 0.5, [1.5, 'nur beatmet']],
     gl: 'Kinderformularium & Fachinfo: 0,125–0,25 mg/kg zur Analgesie, bis 0,5 mg/kg zur prozeduralen Sedierung, langsam i.v. Unter 3 Monaten besondere Vorsicht.' },
-  { id: 'dexmed_iv', cat: 'sed', iso: C.ind, name: 'Dexmedetomidin', alias: 'Dexdor', route: 'i.v.', conc: 4, cu: 'µg/ml',
+  { id: 'dexmed_iv', warn: 'Off-Label · nur verdünnt · Cave Bradykardie/Hypotonie', cat: 'sed', iso: C.ind, name: 'Dexmedetomidin', alias: 'Dexdor', route: 'i.v.', conc: 4, cu: 'µg/ml',
     dyn: c => c.fg
-      ? { ...W(0.2, 0.3, 'µg'), label: 'FG: 0,2–0,3 µg/kg', extra: () => 'Über 10 min', perf: '0,2–0,3 µg/kg/h (max. 1)', pump: 'p_dexmed', rates: [0.2, 0.3], perfNote: 'Perfusor max. 1 µg/kg/h' }
+      ? { ...W(0.2, 0.3, 'µg'), label: 'FG: 0,2–0,3 µg/kg über 10 min', perf: '0,2–0,3 µg/kg/h (max. 1)', pump: 'p_dexmed', rates: [0.2, 0.3], perfNote: 'Perfusor max. 1 µg/kg/h' }
       : (c.ageMonths === 0
-        ? { ...W(0.3, 0.5, 'µg'), label: 'NG: 0,3–0,5 µg/kg', extra: () => 'Über 10 min', perf: '0,3–0,5 µg/kg/h (max. 1,4)', pump: 'p_dexmed', rates: [0.3, 0.5], perfNote: 'Perfusor max. 1,4 µg/kg/h' }
+        ? { ...W(0.3, 0.5, 'µg'), label: 'NG: 0,3–0,5 µg/kg über 10 min', perf: '0,3–0,5 µg/kg/h (max. 1,4)', pump: 'p_dexmed', rates: [0.3, 0.5], perfNote: 'Perfusor max. 1,4 µg/kg/h' }
         : { ...W(0.5, 1.0, 'µg'), label: '0,5–1 µg/kg über 10 min', perf: '0,5–1,4 µg/kg/h', pump: 'p_dexmed', rates: [0.5, 1, 1.4], extra: x => `Proz. Sedierung Bolus bis 2 µg/kg: ${fmt(2 * x.weight)} µg` }),
-    note: 'Standardverdünnung 4 µg/ml (200 µg in 50 ml NaCl 0,9 %); nur verdünnt langsam über 10 min oder als Perfusor.',
+    note: '200 µg ad 50 ml NaCl 0,9 %',
     gl: 'Off-Label (< 18 J, Fachinfo Dexdor). AWMF S2e pädED (2026) & Kinderformularium: pädED-Prophylaxe 0,5–1 µg/kg über 10 min vor Narkoseende (oder Infusion ~0,5–0,74 µg/kg/h); Therapie 0,5 µg/kg. Cave Bradykardie/Hypotonie.' },
+  { id: 'clon_iv', cat: 'sed', iso: C.dilat, name: 'Clonidin', route: 'i.v.', ...W(1, 2, 'µg'), conc: 15, cu: 'µg/ml', label: '1–2 µg/kg', note: '150 µg ad 10 ml, langsam', gl: 'Nicht auf der Karte, nach AWMF S2e pädED (2026).' },
   { id: 'metho_r', cat: 'sed', iso: C.ind, name: 'Methohexital', route: 'rektal', ...W(30, 30, 'mg'), label: '30 mg/kg' },
   { id: 'lora_iv', cat: 'sed', iso: C.benzo, name: 'Lorazepam', route: 'i.v.', ...W(0.05, 0.1, 'mg'), max: 4, conc: 2, cu: 'mg/ml', label: '0,05–0,1 mg/kg (max. 4 mg)' },
   { id: 'clonaz', cat: 'sed', iso: C.benzo, name: 'Clonazepam', route: 'i.v.', ...W(0.05, 0.05, 'mg'), max: 2, label: '0,05 mg/kg (max. 2 mg)' },
@@ -156,7 +163,7 @@ const DRUGS = [
   { id: 'metho_iv', cat: 'hyp', iso: C.ind, name: 'Methohexital', route: 'i.v.', ...W(1, 3, 'mg'), conc: 10, cu: 'mg/ml', label: '1–3 mg/kg' },
   { id: 'propofol', cat: 'hyp', iso: C.ind, name: 'Propofol', route: 'i.v.', ...W(3, 6, 'mg'), conc: 10, cu: 'mg/ml', label: '3–6 mg/kg', perf: '4–8–10 mg/kg/h (10 mg/ml)', pump: 'p_prop', rates: [4, 6, [8, 'Standard'], 10] },
   { id: 'etomidat', cat: 'hyp', iso: C.ind, name: 'Etomidat', route: 'i.v.', ...W(0.2, 0.3, 'mg'), conc: 2, cu: 'mg/ml', label: '0,2–0,3 mg/kg' },
-  { id: 'esket_iv', cat: 'hyp', iso: C.ind, name: 'Esketamin', alias: 'Ketanest', route: 'i.v.', ...W(0.5, 1, 'mg'), conc: 5, cu: 'mg/ml', label: '0,5–1 mg/kg', card: '1–2 mg/kg',
+  { id: 'esket_iv', warn: 'Besondere Vorsicht < 3 Monate', cat: 'hyp', iso: C.ind, name: 'Esketamin', alias: 'Ketanest', route: 'i.v.', ...W(0.5, 1, 'mg'), conc: 5, cu: 'mg/ml', label: '0,5–1 mg/kg', card: '1–2 mg/kg',
     extra: c => `Nachinjektion 0,25–0,5 mg/kg alle 10–15 min: ${rng(0.25 * c.weight, 0.5 * c.weight)} mg`, perf: '0,5–3 mg/kg/h', pump: 'p_esket', rates: [0.5, 1, 3],
     gl: 'Fachinfo Ketanest S & Kinderformularium: Einleitung 0,5–1 mg/kg langsam i.v. (über 60 s), Aufrechterhaltung halbe Dosis oder Perfusor 0,5–3 mg/kg/h. Unter 3 Monaten besondere Vorsicht.' },
   { id: 'esket_im', cat: 'hyp', iso: C.ind, name: 'Esketamin', alias: 'Ketanest', route: 'i.m.', ...W(2, 4, 'mg'), conc: 25, cu: 'mg/ml', label: '2–4 mg/kg' },
@@ -170,7 +177,7 @@ const DRUGS = [
   { id: 'piri', cat: 'opioid', iso: C.opi, name: 'Piritramid', route: 'i.v.', ...W(50, 100, 'µg'), conc: 1000, cu: 'µg/ml', label: '50–100 µg/kg Boli (titrieren)', extra: c => `PCA: Bolus 30 µg/kg = ${fmt(30 * c.weight)} µg · Sperrzeit 10–15 min · 4-h-Max. 0,4 mg/kg = ${fmt(0.4 * c.weight)} mg` },
   { id: 'morph', cat: 'opioid', iso: C.opi, name: 'Morphin', route: 'i.v.', ...W(25, 50, 'µg'), conc: 1000, cu: 'µg/ml', label: '25–50 (–100) µg/kg', extra: c => `Bis 100 µg/kg: ${fmt(100 * c.weight)} µg` },
   { id: 'nalbu', cat: 'opioid', iso: C.opi, name: 'Nalbuphin', route: 'i.v.', ...W(0.1, 0.2, 'mg'), max: 20, conc: 10, cu: 'mg/ml', label: '0,1–0,2 mg/kg (max. 20 mg)', extra: c => `Intranasal 0,4 mg/kg: ${fmt(Math.min(0.4 * c.weight, 20))} mg (max. 20 mg)`, perf: '1 mg/kg/24 h', perfAmt: c => `${fmt(c.weight)} mg/24 h` },
-  { id: 'trama', cat: 'opioid', iso: C.opi, name: 'Tramadol', route: 'i.v.', ...W(1, 1, 'mg'), max: 100, conc: 50, cu: 'mg/ml', label: '1 mg/kg (max. 100 mg)', gl: 'EMA-Warnhinweis: Vorsicht bei Kindern mit eingeschränkter Atemfunktion und nach Tonsillektomie/Adenotomie (ultraschnelle CYP2D6-Metabolisierer). In den USA unter 12 Jahren kontraindiziert.', perf: '5 mg/kg/24 h (max. 400 mg/24 h)', perfAmt: c => `${fmt(Math.min(5 * c.weight, 400))} mg/24 h` },
+  { id: 'trama', warn: 'Cave eingeschränkte Atemfunktion, Z. n. TE/AT', cat: 'opioid', iso: C.opi, name: 'Tramadol', route: 'i.v.', ...W(1, 1, 'mg'), max: 100, conc: 50, cu: 'mg/ml', label: '1 mg/kg (max. 100 mg)', gl: 'EMA-Warnhinweis: Vorsicht bei Kindern mit eingeschränkter Atemfunktion und nach Tonsillektomie/Adenotomie (ultraschnelle CYP2D6-Metabolisierer). In den USA unter 12 Jahren kontraindiziert.', perf: '5 mg/kg/24 h (max. 400 mg/24 h)', perfAmt: c => `${fmt(Math.min(5 * c.weight, 400))} mg/24 h` },
 
   // Muskelrelaxanzien (Intubationsdosis)
   { id: 'miva', cat: 'relax', iso: C.rel, name: 'Mivacurium', route: 'i.v.', ...W(0.2, 0.2, 'mg'), conc: 2, cu: 'mg/ml', label: '0,2 mg/kg' },
@@ -181,14 +188,14 @@ const DRUGS = [
   { id: 'succi', cat: 'relax', iso: C.succi, name: 'Succinylcholin', route: 'i.v.', ...W(1, 2, 'mg'), conc: 20, cu: 'mg/ml', label: '1–2 mg/kg' },
 
   // Antagonisten
-  { id: 'neo', cat: 'antag', iso: C.relAnt, name: 'Neostigmin', route: 'i.v.', ...W(40, 40, 'µg'), max: 2500, conc: 500, cu: 'µg/ml', label: '40 µg/kg (max. 2,5 mg)', note: 'Plus Atropin!' },
-  { id: 'nalox', cat: 'antag', iso: C.opiAnt, name: 'Naloxon', route: 'i.v.', ...W(5, 5, 'µg'), max: 200, conc: 40, cu: 'µg/ml', label: '5 µg/kg (titrierend, max. 0,2 mg/Gabe)', note: 'ml bei Verdünnung 0,4 mg ad 10 ml.' },
+  { id: 'neo', cat: 'antag', iso: C.relAnt, name: 'Neostigmin', route: 'i.v.', ...W(40, 40, 'µg'), max: 2500, conc: 500, cu: 'µg/ml', label: '40 µg/kg (max. 2,5 mg)', warn: 'Plus Atropin!' },
+  { id: 'nalox', cat: 'antag', iso: C.opiAnt, name: 'Naloxon', route: 'i.v.', ...W(5, 5, 'µg'), max: 200, conc: 40, cu: 'µg/ml', label: '5 µg/kg (titrierend, max. 0,2 mg/Gabe)', note: '0,4 mg ad 10 ml' },
   { id: 'fluma', cat: 'antag', iso: C.benzoAnt, name: 'Flumazenil', route: 'i.v.', ...W(10, 10, 'µg'), max: 200, conc: 100, cu: 'µg/ml', label: '10 µg/kg (titrierend, max. 0,2 mg)' },
 
   // Nicht-Opioidanalgetika
-  { id: 'metam', cat: 'analg', iso: C.oth, name: 'Novaminsulfon (Metamizol)', route: 'i.v./p.o.', ...W(15, 15, 'mg'), max: 1000, conc: 500, cu: 'mg/ml', minM: 3, label: '15 mg/kg 6-stdl. (max. 1 g)', gl: 'Fachinfo: Injektion nicht bei Säuglingen < 3 Monaten bzw. < 5 kg; i.v. sehr langsam (≤ 1 ml/min). Einzeldosis 8–16 mg/kg.' },
+  { id: 'metam', warn: 'Nicht < 3 Monaten bzw. < 5 kg · i.v. sehr langsam', cat: 'analg', iso: C.oth, name: 'Novaminsulfon (Metamizol)', route: 'i.v./p.o.', ...W(15, 15, 'mg'), max: 1000, conc: 500, cu: 'mg/ml', minM: 3, label: '15 mg/kg 6-stdl. (max. 1 g)', gl: 'Fachinfo: Injektion nicht bei Säuglingen < 3 Monaten bzw. < 5 kg; i.v. sehr langsam (≤ 1 ml/min). Einzeldosis 8–16 mg/kg.' },
   { id: 'ibu', cat: 'analg', iso: C.oth, name: 'Ibuprofen', route: 'rekt./p.o.', ...W(10, 10, 'mg'), max: 400, minM: 3, label: '10 mg/kg 8-stdl. (≥ 3 m, max. 400 mg)' },
-  { id: 'para_r', cat: 'analg', iso: C.oth, name: 'Paracetamol', route: 'rektal', ...W(40, 40, 'mg'), max: 1000, minKg: 3, label: 'initial 40 mg/kg (≥ 3 kg, max. 1 g)', gl: 'Kinderformularium: perioperativ off-label, Tagesdosis > 60 mg/kg nur für max. 2–3 Tage; Einzeldosis max. 1 g. Neugeborene niedriger dosieren.', extra: c => `Dann 15 mg/kg 6-stdl. = ${fmt(Math.min(15 * c.weight, 1000))} mg · max. 60–90 mg/kg/24 h = ${rng(Math.min(60 * c.weight, 4000), Math.min(90 * c.weight, 4000))} mg (max. 4 g/24 h)` },
+  { id: 'para_r', warn: 'Off-Label · NG niedriger · > 60 mg/kg/Tag max. 2–3 Tage', cat: 'analg', iso: C.oth, name: 'Paracetamol', route: 'rektal', ...W(40, 40, 'mg'), max: 1000, minKg: 3, label: 'initial 40 mg/kg (≥ 3 kg, max. 1 g)', gl: 'Kinderformularium: perioperativ off-label, Tagesdosis > 60 mg/kg nur für max. 2–3 Tage; Einzeldosis max. 1 g. Neugeborene niedriger dosieren.', extra: c => `Dann 15 mg/kg 6-stdl. = ${fmt(Math.min(15 * c.weight, 1000))} mg · max. 60–90 mg/kg/24 h = ${rng(Math.min(60 * c.weight, 4000), Math.min(90 * c.weight, 4000))} mg (max. 4 g/24 h)` },
   { id: 'perf', cat: 'analg', iso: C.oth, name: 'Perfalgan®', route: 'i.v.', conc: 10, cu: 'mg/ml', dyn: c => c.weight <= 10 ? { ...W(7.5, 7.5, 'mg'), label: '< 10 kg: 7,5 mg/kg' } : { ...W(15, 15, 'mg'), max: 1000, label: '> 10 kg: 15 mg/kg 6-stdl. (max. 1 g)' } },
   { id: 'diclo', cat: 'analg', iso: C.oth, name: 'Diclofenac', route: 'rekt./p.o.', ...W(1, 1.5, 'mg'), max: 50, minM: 12, label: '1–1,5 mg/kg 8-stdl. (≥ 1 a, max. 50 mg)' },
 
@@ -208,7 +215,7 @@ const DRUGS = [
   { id: 'ondan_t', cat: 'sonst', iso: C.pon, name: 'Ondansetron (Therapie)', route: 'i.v.', ...W(0.2, 0.2, 'mg'), max: 8, conc: 2, cu: 'mg/ml', label: '0,2 mg/kg (max. 8 mg)' },
   { id: 'omep', cat: 'sonst', iso: C.oth, name: 'Omeprazol', route: 'p.o./i.v.', ...W(1, 1, 'mg'), max: 40, label: '1 mg/kg (max. 40 mg)' },
   { id: 'dimet', cat: 'sonst', iso: C.oth, name: 'Dimetinden', route: 'i.v./p.o.', abs: [0.5, 3], unit: 'mg', label: '0,5–3,0 mg' },
-  { id: 'rani', cat: 'sonst', iso: C.oth, name: 'Ranitidin', route: 'i.v.', ...W(1, 1, 'mg'), max: 50, label: '1 mg/kg (max. 50 mg)', gl: 'BfArM: Zulassung aller Ranitidin-Präparate ruht (NDMA), praktisch nicht verfügbar. Alternative z. B. Omeprazol.' },
+  { id: 'rani', warn: 'Zulassung ruht (NDMA)', cat: 'sonst', iso: C.oth, name: 'Ranitidin', route: 'i.v.', ...W(1, 1, 'mg'), max: 50, label: '1 mg/kg (max. 50 mg)', gl: 'BfArM: Zulassung aller Ranitidin-Präparate ruht (NDMA), praktisch nicht verfügbar. Alternative z. B. Omeprazol.' },
 
   // Antibiotika (Initialdosis i.v.)
   { id: 'amox', cat: 'ab', iso: C.oth, name: 'Amoxicillin', route: 'i.v.', ...W(50, 50, 'mg'), max: 2000, label: '50 mg/kg (max. 2 g)' },
@@ -226,13 +233,13 @@ const DRUGS = [
 ];
 
 const EMERGENCY = [
-  { id: 'e_adr', iso: C.adr, name: 'Adrenalin (Reanimation)', route: 'i.v.', ...W(10, 10, 'µg'), conc: 100, cu: 'µg/ml', max: 1000, label: '10 µg/kg (max. 1 mg)', note: '1:10.000 = 0,1 ml/kg.', gl: 'ERC 2025: max. 1 mg pro Gabe.' },
+  { id: 'e_adr', show: true, iso: C.adr, name: 'Adrenalin (Reanimation)', route: 'i.v.', ...W(10, 10, 'µg'), conc: 100, cu: 'µg/ml', max: 1000, label: '10 µg/kg (max. 1 mg)', note: '1:10.000 = 0,1 ml/kg', gl: 'ERC 2025: max. 1 mg pro Gabe.' },
   { id: 'e_adr_im', iso: C.adr, name: 'Adrenalin (Anaphylaxie)', route: 'i.m.', abs: [150, 500], unit: 'µg', conc: 1000, cu: 'µg/ml', label: '150–500 µg i.m.' },
-  { id: 'e_atro', iso: C.anti, name: 'Atropin', route: 'i.v.', ...W(20, 20, 'µg'), max: 500, conc: 500, cu: 'µg/ml', label: '20 µg/kg (max. 0,5 mg)', card: '20 µg/kg (mind. 100 µg)', gl: 'ERC 2025: keine Mindestdosis, max. 0,5 mg. Nur bei vagaler Bradykardie/Leitungsblock, nicht routinemäßig vor der Intubation.' },
-  { id: 'e_ca', iso: C.elec, name: 'Ca-Glukonat 10 %', route: 'i.v.', ...W(0.25, 0.5, 'ml'), max: 20, label: '0,25–0,5 ml/kg (max. 20 ml)', gl: 'ERC 2025: nicht routinemäßig bei Reanimation; bei Hyperkaliämie mit EKG-Veränderungen 0,5 ml/kg, max. 20 ml.' },
+  { id: 'e_atro', warn: 'Nicht routinemäßig vor Intubation', iso: C.anti, name: 'Atropin', route: 'i.v.', ...W(20, 20, 'µg'), max: 500, conc: 500, cu: 'µg/ml', label: '20 µg/kg (max. 0,5 mg)', card: '20 µg/kg (mind. 100 µg)', gl: 'ERC 2025: keine Mindestdosis, max. 0,5 mg. Nur bei vagaler Bradykardie/Leitungsblock, nicht routinemäßig vor der Intubation.' },
+  { id: 'e_ca', warn: 'Nicht routinemäßig bei Reanimation', iso: C.elec, name: 'Ca-Glukonat 10 %', route: 'i.v.', ...W(0.25, 0.5, 'ml'), max: 20, label: '0,25–0,5 ml/kg (max. 20 ml)', gl: 'ERC 2025: nicht routinemäßig bei Reanimation; bei Hyperkaliämie mit EKG-Veränderungen 0,5 ml/kg, max. 20 ml.' },
   { id: 'e_mg', iso: C.elec, name: 'Mg-Sulfat 10 %', route: 'i.v.', ...W(0.4, 0.5, 'ml'), max: 20, label: '0,4–0,5 ml/kg = 40–50 mg/kg (max. 2 g)', card: '0,5–1,0 ml/kg', gl: 'ERC 2025: Torsade de pointes 50 mg/kg, Asthma 40 mg/kg, jeweils max. 2 g (= 20 ml 10 %).' },
-  { id: 'e_amio', iso: C.rhythm, name: 'Amiodaron', route: 'i.v.', ...W(5, 5, 'mg'), max: 300, conc: 50, cu: 'mg/ml', label: '5 mg/kg (max. 300 mg)', gl: 'ERC 2025: nach 3. und 5. Schock, max. 300 mg bzw. 150 mg bei 2. Gabe.' },
-  { id: 'e_adeno', iso: C.rhythm, name: 'Adenosin', route: 'i.v.', ...W(100, 100, 'µg'), max: 6000, conc: 3000, cu: 'µg/ml', label: '100–200–300 µg/kg (max. 6/12 mg)', kgText: '1. Gabe 100 µg/kg', note: '1. Gabe 100 µg/kg, schnell mit Flush.', gl: 'ERC 2025: 1. Gabe max. 6 mg, weitere Gaben max. 12 mg (bis 18 mg).', extra: c => `2. Gabe 200 µg/kg: ${fmt(Math.min(200 * c.weight, 12000))} µg · 3. Gabe 300 µg/kg: ${fmt(Math.min(300 * c.weight, 12000))} µg (je max. 12 mg)` },
+  { id: 'e_amio', warn: '2. Gabe max. 150 mg', iso: C.rhythm, name: 'Amiodaron', route: 'i.v.', ...W(5, 5, 'mg'), max: 300, conc: 50, cu: 'mg/ml', label: '5 mg/kg (max. 300 mg)', gl: 'ERC 2025: nach 3. und 5. Schock, max. 300 mg bzw. 150 mg bei 2. Gabe.' },
+  { id: 'e_adeno', show: true, iso: C.rhythm, name: 'Adenosin', route: 'i.v.', ...W(100, 100, 'µg'), max: 6000, conc: 3000, cu: 'µg/ml', label: '100–200–300 µg/kg (max. 6/12 mg)', kgText: '1. Gabe 100 µg/kg', note: 'schnell mit Flush', gl: 'ERC 2025: 1. Gabe max. 6 mg, weitere Gaben max. 12 mg (bis 18 mg).', extra: c => `2. Gabe 200 µg/kg: ${fmt(Math.min(200 * c.weight, 12000))} µg · 3. Gabe 300 µg/kg: ${fmt(Math.min(300 * c.weight, 12000))} µg (je max. 12 mg)` },
 ];
 
 /* ---------- Dosisberechnung ---------- */
@@ -250,7 +257,7 @@ function calc(d, ctx) {
   }
   return { ...r, aLo: lo, aHi: hi, flag };
 }
-const glHTML = d => (d.gl || d.card) ? `<div class="drug-gl"><span class="gl-badge">Leitlinie</span>${d.gl ? esc(d.gl) : ''}${d.card ? `<span class="gl-card">Karte: ${esc(d.card)}</span>` : ''}</div>` : '';
+const glHTML = d => (d.gl || d.card) ? `<div class="drug-gl"><span class="gl-badge">${d.glHead || 'Leitlinie'}</span>${d.gl ? esc(d.gl) : ''}${d.card ? `<span class="gl-card">Karte: ${esc(d.card)}</span>` : ''}</div>` : '';
 const modeTag = t => `<span class="mode">${t}:</span> `;
 function perfHTML(r, ctx) {
   if (!r.perf) return '';
@@ -260,22 +267,29 @@ function perfHTML(r, ctx) {
     const [rate, hint] = Array.isArray(x) ? x : [x], s = { rate, conc };
     return `<span class="rate-kg">${de(rate, 3)} ${esc(p.ru)}${hint ? ` <small>${esc(hint)}</small>` : ''}</span><span class="rate-dose">${pumpDose(p, s, ctx.weight)}</span><span class="rate-ml">${fmtMl(pumpMlh(p, s, ctx.weight))} ml/h</span>`;
   }).join('');
-  return `<div class="rate-grid"><span class="dose-head"><strong>Perfusor</strong> pro kg</span><span class="dose-head">bei ${ctx.weight.toLocaleString('de-DE')} kg</span><button class="rate-conc dose-head" data-conc="${p.id}" aria-label="Perfusor-Konzentration ${fmt(conc)} ${esc(p.cu)} ändern">bei <u>${fmt(conc)} ${esc(p.cu)}</u></button>${rows}</div>${r.perfNote ? `<div class="drug-note">${esc(r.perfNote)}</div>` : ''}`;
+  return `<div class="rate-grid"><span class="dose-head"><strong>Perfusor</strong> pro kg</span><span class="dose-head">bei ${ctx.weight.toLocaleString('de-DE')} kg</span><button class="rate-conc dose-head" data-conc="${p.id}" aria-label="Perfusor-Konzentration ${fmt(conc)} ${esc(p.cu)} ändern">bei ${fmt(conc)} ${esc(p.cu)}</button>${rows}</div>${r.perfNote ? `<div class="drug-note">${esc(r.perfNote)}</div>` : ''}`;
 }
+// Zusatznotizen und Quellen sind eingeklappt (i-Knopf); Sicherheitsrelevantes steht über das Feld warn immer auf der Karte
+const openGl = {};
 function drugHTML(d, ctx) {
-  const perf = r => perfHTML(r, ctx);
   const note = t => t ? `<div class="drug-note">${esc(t)}</div>` : '';
-  let body = `<div class="drug-head"><div class="drug-name">${labHTML(d.name, d.iso)}<span class="drug-route">${esc(d.route)}</span></div></div>`;
+  let r, main, more = '';
   if (!ctx.weight) {
     const c20 = { weight: 20, ageMonths: ctx.ageMonths, fg: ctx.fg };
-    const r = d.abs ? calc(d, c20) : resolve(d, c20);
+    r = d.abs ? calc(d, c20) : resolve(d, c20);
     if (d.id === 'perf') r.label = '< 10 kg: 7,5 · > 10 kg: 15 mg/kg';
-    body += doseGrid(r, d, ctx) + perf(r) + note(r.note);
+    main = doseGrid(r, d, ctx) + perfHTML(r, ctx);
   } else {
-    const r = calc(d, ctx);
-    body += doseGrid(r, d, ctx) + (r.na ? `<div class="drug-result"><span class="na">${esc(r.na)}</span></div>` : note(r.extra && r.extra(ctx)) + perf(r) + note(r.note));
+    r = calc(d, ctx);
+    const extra = r.na ? '' : note(r.extra && r.extra(ctx));
+    main = doseGrid(r, d, ctx) + (r.na ? `<div class="drug-result"><span class="na">${esc(r.na)}</span></div>` : (r.show ? extra : '') + perfHTML(r, ctx));
+    if (!r.show) more = extra;
   }
-  return `<div class="drug"><div class="drug-body">${body}${glHTML(d)}</div></div>`;
+  if (!r.show) more = note(r.note) + more;
+  more += glHTML(d);
+  const open = openGl[d.id] === true;
+  const btn = more ? `<button class="gl-btn" type="button" data-gl="${d.id}" aria-expanded="${open}" aria-label="Hinweise zu ${esc(d.name)} ${esc(d.route)}"><span>i</span></button>` : '';
+  return `<div class="drug"><div class="drug-body"><div class="drug-head"><div class="drug-name">${d.iso ? labHTML(d.name, d.iso) : esc(d.name)}<span class="drug-route">${esc(d.route)}</span></div>${btn}</div>${main}${d.warn ? `<div class="drug-warn">${esc(d.warn)}</div>` : ''}${more ? `<div class="drug-more" data-glbox="${d.id}"${open ? '' : ' hidden'}>${more}</div>` : ''}</div></div>`;
 }
 // Dosistext teilen: „15 mg/kg“ | „6-stdl. (max. 1 g)“; bei fixer Dosis bleibt nur der Zusatz
 function splitLabel(r) {
@@ -286,19 +300,22 @@ function splitLabel(r) {
 }
 // Rechenweg in Spalten: Dosis pro kg | Dosis beim Gewicht | Volumen bei der Konzentration
 function doseGrid(r, d, ctx) {
+  const info = t => t ? `<div class="drug-note">${esc(t)}</div>` : '';
+  if (r.lo == null && !r.abs) return ''; // nur Perfusor
   const [perKg, zusatz] = splitLabel(r);
   const rest = zusatz === r.route ? '' : zusatz.replace(/^\(([^()]*)\)$/, '$1');
   const col = (head, val, cls = '') => `<div class="dose-col ${cls}"><span class="dose-head">${head}</span><span class="dose-val">${val}</span></div>`;
-  let cols = r.abs ? '' : col(r.perf ? 'Bolus pro kg' : 'Dosis pro kg', esc(r.aLo != null && r.kgText || perKg), 'per-kg');
+  let cols = r.abs ? '' : col(r.kgHead || (r.perf ? 'Bolus pro kg' : 'Dosis pro kg'), esc(r.aLo != null && r.kgText || perKg), 'per-kg');
   if (r.aLo != null) {
+    const amt = `${rng(r.aLo, r.aHi)} ${esc(r.unit)}`;
     const flag = r.flag === 'max' ? '<span class="flag max">Höchstdosis</span>' : r.flag === 'min' ? '<span class="flag">Mindestdosis</span>' : '';
-    cols += col(r.abs ? 'Fixe Dosis' : `bei ${ctx.weight.toLocaleString('de-DE')} kg`, `${rng(r.aLo, r.aHi)} ${esc(r.unit)}`, 'amount').replace(/<\/div>$/, `${flag}</div>`);
+    cols += col(r.abs ? 'Fixe Dosis' : `bei ${ctx.weight.toLocaleString('de-DE')} kg`, amt, amt.length > 9 && d.conc ? `amount long${amt.length > 13 ? ' xlong' : ''}` : 'amount').replace(/<\/div>$/, `${flag}</div>`);
     if (d.conc) {
       const c = concOf(d);
-      cols += `<button class="dose-col drug-ml" data-conc="${d.id}" aria-label="${rng(r.aLo / c, r.aHi / c, fmtMl)} ml bei ${fmt(c)} ${esc(d.cu)}, Konzentration ändern"><span class="dose-head">bei <u>${fmt(c)} ${esc(d.cu)}</u></span><span class="dose-val">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml</span></button>`;
+      cols += `<button class="dose-col drug-ml" data-conc="${d.id}" aria-label="${rng(r.aLo / c, r.aHi / c, fmtMl)} ml bei ${fmt(c)} ${esc(d.cu)}, Konzentration ändern"><span class="dose-head">bei ${fmt(c)} ${esc(d.cu)}</span><span class="dose-val">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml</span></button>`;
     }
   }
-  return `<div class="dose-grid">${cols}</div>${rest ? `<div class="drug-note">${esc(rest)}</div>` : ''}`;
+  return `<div class="dose-grid">${cols}</div>${info([rest, r.show && r.note].filter(Boolean).join(' · '))}`;
 }
 const ctx = () => ({ weight: state.weight, ageMonths: state.ageMonths, fg: state.fg });
 const needWeight = () => `<div class="card empty"><div class="empty-title">Noch kein Gewicht</div>Gib oben Alter oder Gewicht ein – die Werte werden dann berechnet.</div>`;
@@ -370,19 +387,20 @@ function tableHTML(active) {
 
 /* ---------- Medikamente ---------- */
 const matchDrug = (d, q) => (`${d.name} ${d.alias || ''} ${d.route || ''}`).toLowerCase().includes(q);
+const searchHTML = (id, val) => `<div class="search-wrap"><input class="search" id="${id}" type="search" placeholder="Suche" value="${esc(val)}" autocomplete="off"><button class="search-x" type="button" data-clear="${id}" aria-label="Suche löschen"><span>×</span></button></div>`;
 function meds() {
   const q = state.q.trim().toLowerCase();
-  const list = DRUGS.filter(d => (state.cat === 'alle' || d.cat === state.cat) && (!q || matchDrug(d, q)));
+  const list = ALL.filter(d => (state.cat === 'alle' || d.cat === state.cat) && (!q || matchDrug(d, q)));
   const chips = CATS.map(([k, l]) => `<button class="chip ${state.cat === k ? 'active' : ''}" data-cat="${k}">${l}</button>`).join('');
   let body = '';
   if (!list.length) body = `<div class="card empty"><div class="empty-title">Nichts gefunden</div>Suchbegriff oder Kategorie ändern.</div>`;
   else if (state.cat === 'alle' && !q) {
     for (const [k, l] of CATS.slice(1)) {
       const g = list.filter(d => d.cat === k);
-      if (g.length) body += `<h2>${l}${k === 'relax' ? ' · Intubationsdosis' : k === 'ab' ? ' · Initialdosis i.v.' : ''}</h2><div class="card">${g.map(d => drugHTML(d, ctx())).join('')}</div>`;
+      if (g.length) body += `<h2>${l}${k === 'relax' ? ' · Intubationsdosis' : k === 'ab' ? ' · Initialdosis i.v.' : k === 'la' ? ' · Maximaldosis' : ''}</h2><div class="card">${g.map(d => drugHTML(d, ctx())).join('')}</div>`;
     }
   } else body = `<h2>${list.length} Treffer</h2><div class="card">${list.map(d => drugHTML(d, ctx())).join('')}</div>`;
-  return `<input class="search" id="search" type="search" placeholder="Suche" value="${esc(state.q)}" autocomplete="off">
+  return `${searchHTML('search', state.q)}
     <div class="chips">${chips}</div><div id="medList">${body}</div>
     <p class="disclaimer">ml-Werte antippen, um die Konzentration anzupassen.</p>`;
 }
@@ -538,15 +556,29 @@ const IND_SLOTS = [
 ];
 const indSel = { hyp: 'propofol', opi: 'sufen', rel: 'roc' };
 const SHORT = { propofol: 'Propofol', esket_iv: 'Esketamin', thio: 'Thiopental', etomidat: 'Etomidat', sufen: 'Sufentanil', fenta: 'Fentanyl', remi: 'Remifentanil', alfen: 'Alfentanil', roc: 'Rocuronium', cis: 'Cisatracurium', miva: 'Mivacurium', succi: 'Succinylcholin', none: 'Keins' };
-const EXTRA = [{ id: 'clon_iv', iso: C.dilat, name: 'Clonidin', route: 'i.v.', ...W(1, 2, 'µg'), conc: 15, cu: 'µg/ml', label: '1–2 µg/kg', note: 'Nicht auf der Karte – nach AWMF S2e-LL Päd. Emergence Delir (2026). ml bei Verdünnung 150 µg ad 10 ml, langsam i.v.' }];
-const drugById = id => DRUGS.find(d => d.id === id) || EMERGENCY.find(d => d.id === id) || EXTRA.find(d => d.id === id);
+// Weitere Karten nur für Suche und Reiter Medikamente (Werte wie in den Reitern Notfall und Regional)
+const EXTRA = [
+  { id: 'x_gluc', cat: 'notfall', iso: C.oth, name: 'Glukose 10 % (Hypoglykämie)', route: 'i.v.', ...W(2, 2, 'ml'), label: '2 ml/kg (= 0,2 g/kg)', card: '2–5 ml/kg Glukose 20 %', gl: 'ERC 2025: 0,2 g/kg, BZ nach 5–10 min kontrollieren, ggf. wiederholen.' },
+  { id: 'x_insglu', show: true, cat: 'notfall', iso: C.oth, name: 'Glukose-Insulin (Hyperkaliämie)', route: 'i.v.', ...W(5, 5, 'ml'), label: '5 ml/kg über 10 min', note: '500 ml G10 % + 10 IE Insulin' },
+  { id: 'x_bic', warn: 'Nicht routinemäßig bei Reanimation · < 2 Jahre nur 4,2 % · max. 5 mmol/kg/Tag', cat: 'notfall', iso: C.oth, name: 'Na-HCO₃ 8,4 %', route: 'i.v.', ...W(1, 1, 'mmol'), conc: 1, cu: 'mmol/ml', label: 'initial bis 1 mmol/kg', note: '½-Korrektur: BE × kg × 0,3 = ml 4,2 %', gl: 'ERC 2025: nicht routinemäßig bei Reanimation. Fachinfo: unter 2 Jahren nur 4,2 % (1:1 verdünnt, doppeltes Volumen), max. 5 mmol/kg/Tag.' },
+  ...LAS.map(([n, mx, cs, o = {}]) => ({ id: `la_${n}`, cat: 'la', show: true, iso: C.la, name: n, route: 'regional', ...W(mx, mx, 'mg'), max: o.abs, minM: o.minM, warn: `Mehrere LA addieren${o.minM ? ` · KI < ${o.minM} Monate` : ''}`, card: o.card,
+    glHead: 'Hinweis', gl: `Maximaldosis für Einzelgabe bzw. in 6 h. Bei FG, NG und kritisch kranken SG ggf. weniger.${o.gl ? ` ${o.gl}` : ''}`, kgHead: 'Maximal pro kg', label: `${de(mx, 1)} mg/kg`,
+    extra: c => cs.map(p => `${fmtMl(laMax(mx, c.weight, o) / (p * 10))} ml ${de(p, 3)} %`).join(' · ') + (o.abs ? ` · absolut max. ${o.abs} mg` : '') })),
+  { id: 'clon_reg', cat: 'la', iso: C.dilat, name: 'Clonidin (Adjuvans Regional)', route: 'regional', ...W(2, 2, 'µg'), minM: 6, label: '2 µg/kg (≥ 6 m)' },
+];
+// Katecholamine & Co.: nur Perfusor, Stufen = Bereich und Voreinstellung aus PUMPS
+const VASO = PUMPS.filter(p => p.grp !== 'Anästhesie').map(p => {
+  const ends = p.range.split('–').map(num);
+  return { id: `v_${p.id}`, cat: 'vaso', iso: p.id === 'p_adr' ? C.adr : null, name: p.name, route: 'i.v.', perf: `${p.range} ${p.ru}`, pump: p.id, rates: [...new Set([ends[0], p.rate, ends[1]])].sort((a, b) => a - b) };
+});
+const ALL = [...DRUGS, ...EMERGENCY.map(d => ({ ...d, cat: 'notfall' })), ...EXTRA, ...VASO];
+const drugById = id => ALL.find(d => d.id === id);
 function indBodyHTML() {
   const m = state.ageMonths, w = state.weight, row = rowFor(m, state.fg);
   const c = ctx();
   const q = state.indQ.trim().toLowerCase();
   if (q) {
-    const all = [...DRUGS, ...EMERGENCY, ...EXTRA];
-    const hits = all.filter(d => matchDrug(d, q));
+    const hits = ALL.filter(d => matchDrug(d, q));
     if (!hits.length) return `<div class="card empty"><div class="empty-title">Nichts gefunden</div>Suchbegriff ändern oder leeren.</div>`;
     return `<h2>${hits.length} Treffer</h2><div class="card">${hits.map(d => drugHTML(d, c)).join('')}</div>`;
   }
@@ -592,7 +624,7 @@ function indBodyHTML() {
   return html;
 }
 function induction() {
-  return `<input class="search" id="indSearch" type="search" placeholder="Suche" value="${esc(state.indQ)}" autocomplete="off"><div id="indBody">${indBodyHTML()}</div>`;
+  return `${searchHTML('indSearch', state.indQ)}<div id="indBody">${indBodyHTML()}</div>`;
 }
 
 /* ---------- Render ---------- */
@@ -629,6 +661,15 @@ $('#main').addEventListener('click', e => {
   if (chip) { state.cat = chip.dataset.cat; renderMedList(); return; }
   const fg = e.target.closest('[data-fg]');
   if (fg) { state.fg = fg.dataset.fg === '1'; readInputs(); render(); return; }
+  const gl = e.target.closest('[data-gl]');
+  if (gl) {
+    const id = gl.dataset.gl, on = openGl[id] = !openGl[id];
+    $$(`[data-gl="${id}"]`).forEach(b => b.setAttribute('aria-expanded', on));
+    $$(`[data-glbox="${id}"]`).forEach(b => { b.hidden = !on; });
+    return;
+  }
+  const clr = e.target.closest('[data-clear]');
+  if (clr) { const i = $('#' + clr.dataset.clear); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); return; }
   const ml = e.target.closest('[data-conc]');
   if (ml) openConc(ml.dataset.conc);
 });
