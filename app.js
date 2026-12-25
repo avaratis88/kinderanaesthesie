@@ -122,7 +122,7 @@ const W = (lo, hi, unit) => ({ lo, hi, unit });
 const DRUGS = [
   // Prämedikation
   { id: 'mida_po', cat: 'praemed', iso: C.benzo, name: 'Midazolam', route: 'p.o./rekt.', ...W(0.5, 0.5, 'mg'), max: 15, label: '0,5 mg/kg (max. 15 mg)' },
-  { id: 'clon_po', cat: 'praemed', iso: C.dilat, name: 'Clonidin', route: 'p.o.', ...W(4, 4, 'µg'), label: '4 µg/kg' },
+  { id: 'clon_po', cat: 'praemed', iso: C.dilat, name: 'Clonidin', route: 'p.o.', ...W(4, 4, 'µg'), max: 150, label: '4 µg/kg (max. 150 µg)', gl: 'Orale Prämedikation 4 µg/kg, max. 150 µg (off-label).', glHead: 'Kinderformularium' },
   { id: 'dexmed_nas', warn: 'Off-Label', cat: 'praemed', iso: C.ind, name: 'Dexmedetomidin', alias: 'Dexdor', route: 'intranasal', ...W(1, 2, 'µg'), minM: 6, max: 200, conc: 100, cu: 'µg/ml', label: '1–2 µg/kg (≥ 6 m)',
     extra: c => `Proz. Sedierung 2–3 µg/kg: ${rng(Math.min(2 * c.weight, 200), Math.min(3 * c.weight, 200))} µg (= ${rng(Math.min(2 * c.weight, 200) / concOf(drugById('dexmed_nas')), Math.min(3 * c.weight, 200) / concOf(drugById('dexmed_nas')), fmtMl)} ml, max. 200 µg)`,
     note: 'unverdünnt per MAD, 30–45 min vorher',
@@ -267,10 +267,17 @@ function perfHTML(r, ctx) {
     const [rate, hint] = Array.isArray(x) ? x : [x], s = { rate, conc };
     return `<span class="rate-kg">${de(rate, 3)} ${esc(p.ru)}${hint ? ` <small>${esc(hint)}</small>` : ''}</span><span class="rate-dose">${pumpDose(p, s, ctx.weight)}</span><span class="rate-ml">${fmtMl(pumpMlh(p, s, ctx.weight))} ml/h</span>`;
   }).join('');
-  return `<div class="rate-grid"><span class="dose-head"><strong>Perfusor</strong> pro kg</span><span class="dose-head">bei ${ctx.weight.toLocaleString('de-DE')} kg</span><button class="rate-conc dose-head" data-conc="${p.id}" aria-label="Perfusor-Konzentration ${fmt(conc)} ${esc(p.cu)} ändern">bei ${fmt(conc)} ${esc(p.cu)}</button>${rows}</div>${r.perfNote ? `<div class="drug-note">${esc(r.perfNote)}</div>` : ''}`;
+  return `<div class="rate-grid"><span class="dose-head"><strong>Perfusor</strong> pro kg</span><span class="dose-head">bei ${ctx.weight.toLocaleString('de-DE')} kg</span><button class="rate-conc dose-head" data-conc="${r.id}" data-pumpconc aria-label="Perfusor-Konzentration ${fmt(conc)} ${esc(p.cu)} ändern">bei ${fmt(conc)} ${esc(p.cu)}</button>${rows}</div>${r.perfNote ? `<div class="drug-note">${esc(r.perfNote)}</div>` : ''}`;
 }
 // Zusatznotizen und Quellen sind eingeklappt (i-Knopf); Sicherheitsrelevantes steht über das Feld warn immer auf der Karte
 const openGl = {};
+// Knopf oben rechts: Konzentration ändern; gefüllt, sobald sie vom Standard abweicht
+function concBtn(d) {
+  const pump = pumpById(d.pump);
+  if (!d.conc && !pump) return '';
+  const changed = d.id in concOverrides || (pump && pumpSt(pump).conc !== pump.conc);
+  return `<button class="conc-btn${changed ? ' changed' : ''}" type="button" data-conc="${d.id}" aria-label="Konzentration ${esc(d.name)} ${esc(d.route)} ändern${changed ? ' (geändert)' : ''}"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>Konz.</span></button>`;
+}
 function drugHTML(d, ctx) {
   const note = t => t ? `<div class="drug-note">${esc(t)}</div>` : '';
   let r, main, more = '';
@@ -289,7 +296,7 @@ function drugHTML(d, ctx) {
   more += glHTML(d);
   const open = openGl[d.id] === true;
   const btn = more ? `<button class="gl-btn" type="button" data-gl="${d.id}" aria-expanded="${open}" aria-label="Hinweise zu ${esc(d.name)} ${esc(d.route)}"><span>i</span></button>` : '';
-  return `<div class="drug"><div class="drug-body"><div class="drug-head"><div class="drug-name">${d.iso ? labHTML(d.name, d.iso) : esc(d.name)}<span class="drug-route">${esc(d.route)}</span></div>${btn}</div>${main}${d.warn ? `<div class="drug-warn">${esc(d.warn)}</div>` : ''}${more ? `<div class="drug-more" data-glbox="${d.id}"${open ? '' : ' hidden'}>${more}</div>` : ''}</div></div>`;
+  return `<div class="drug"><div class="drug-body"><div class="drug-head"><div class="drug-name">${d.iso ? labHTML(d.name, d.iso) : esc(d.name)}<span class="drug-route">${esc(d.route)}</span></div><div class="drug-tools">${concBtn(d)}${btn}</div></div>${main}${d.warn ? `<div class="drug-warn">${esc(d.warn)}</div>` : ''}${more ? `<div class="drug-more" data-glbox="${d.id}"${open ? '' : ' hidden'}>${more}</div>` : ''}</div></div>`;
 }
 // Dosistext teilen: „15 mg/kg“ | „6-stdl. (max. 1 g)“; bei fixer Dosis bleibt nur der Zusatz
 function splitLabel(r) {
@@ -671,7 +678,7 @@ $('#main').addEventListener('click', e => {
   const clr = e.target.closest('[data-clear]');
   if (clr) { const i = $('#' + clr.dataset.clear); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); return; }
   const ml = e.target.closest('[data-conc]');
-  if (ml) openConc(ml.dataset.conc);
+  if (ml) openConc(ml.dataset.conc, 'pumpconc' in ml.dataset);
 });
 $('#main').addEventListener('input', e => {
   const t = e.target, w = state.weight;
@@ -696,25 +703,38 @@ $('#main').addEventListener('input', e => {
   }
 });
 
-/* Konzentrations-Dialog */
+/* Konzentrations-Dialog: Bolus und, falls vorhanden, Perfusor einer Karte */
 let concTarget = null;
-function openConc(id) {
-  const pump = pumpById(id), d = pump || drugById(id);
+function openConc(id, focusPump) {
+  const d = drugById(id);
   if (!d) return;
+  const pump = pumpById(d.pump);
   concTarget = d;
-  $('#concTitle').textContent = pump ? `Perfusor ${d.name}` : `${d.name} ${d.route}`;
-  $('#concSub').textContent = `Standard: ${fmt(d.conc)} ${d.cu}. Gilt bis zum Schließen der App.`;
-  $('#concInput').value = pump ? pumpSt(pump).conc : concOf(d);
-  $('#concUnit').textContent = d.cu;
+  $('#concTitle').textContent = `${d.name} ${d.route}`;
+  $('#concSub').textContent = `Standard: ${[d.conc && `${pump ? 'Bolus ' : ''}${fmt(d.conc)} ${d.cu}`, pump && `Perfusor ${fmt(pump.conc)} ${pump.cu}`].filter(Boolean).join(', ')}. Gilt bis zum Schließen der App.`;
+  $('#concBolus').hidden = !d.conc;
+  $('#concPerf').hidden = !pump;
+  $('#concBolusName').textContent = pump ? 'Bolus' : 'Konzentration';
+  if (d.conc) { $('#concInput').value = concOf(d); $('#concUnit').textContent = d.cu; }
+  if (pump) { $('#concPerfInput').value = pumpSt(pump).conc; $('#concPerfUnit').textContent = pump.cu; }
   $('#concDialog').showModal();
-  setTimeout(() => $('#concInput').select(), 50);
+  setTimeout(() => $(focusPump || !d.conc ? '#concPerfInput' : '#concInput').select(), 50);
 }
+// Enter speichert (sonst löst der Browser den ersten Knopf „Standard“ aus)
+$('#concDialog').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('#concDialog').close('ok'); }
+});
 $('#concDialog').addEventListener('close', () => {
-  const v = $('#concDialog').returnValue;
-  if (!concTarget) return;
-  const isPump = PUMPS.includes(concTarget), n = num($('#concInput').value);
-  if (v === 'ok' && n > 0) { if (isPump) pumpSt(concTarget).conc = n; else concOverrides[concTarget.id] = n; }
-  else if (v === 'default') { if (isPump) pumpSt(concTarget).conc = concTarget.conc; else delete concOverrides[concTarget.id]; }
+  const v = $('#concDialog').returnValue, d = concTarget;
+  if (!d) return;
+  const pump = pumpById(d.pump), n = num($('#concInput').value), np = num($('#concPerfInput').value);
+  if (v === 'ok') {
+    if (d.conc && n > 0) { if (n === d.conc) delete concOverrides[d.id]; else concOverrides[d.id] = n; }
+    if (pump && np > 0) pumpSt(pump).conc = np;
+  } else if (v === 'default') {
+    delete concOverrides[d.id];
+    if (pump) pumpSt(pump).conc = pump.conc;
+  }
   concTarget = null;
   render('medikamente'); render('notfall'); render('einleitung'); render('infusion');
 });
