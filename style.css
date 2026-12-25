@@ -311,6 +311,7 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .drug-note strong { color: var(--text); font-weight: 700; }
 .drug-warn { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--warn); }
 .drug-tools { display: flex; align-items: center; margin: -8px -10px -8px auto; flex: none; }
+.drug-tools > .drug-dose:last-child { padding: 8px 10px 8px 0; }
 .conc-btn { height: 44px; padding: 0 8px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
 .conc-btn:last-child { padding-right: 10px; }
 .conc-btn span { display: flex; align-items: center; gap: 4px; padding: 3px 9px 3px 7px; border: 1.5px solid var(--accent); border-radius: 99px; color: var(--accent); font: 650 13px/18px var(--font); }
@@ -321,6 +322,13 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .gl-btn { width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; flex: none; }
 .drug-head:has(.drug-tools > *) { flex-wrap: nowrap; }
 .gl-btn span { width: 22px; height: 22px; border: 1.5px solid var(--accent); border-radius: 50%; color: var(--accent); font: 700 13px/19px var(--font); text-align: center; }
+.gl-btn span.diff { border-color: var(--warn); color: var(--warn); }
+.src { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 13px; line-height: 1.35; }
+.src th, .src td { padding: 5px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--border); color: var(--muted); font-weight: 500; }
+.src th { width: 40%; padding-right: 10px; }
+.src .on th, .src .on td { color: var(--text); font-weight: 650; }
+.src-on { color: var(--accent); white-space: nowrap; }
+.gl-btn[aria-expanded=true] span.diff { background: var(--warn); color: var(--surface); }
 .gl-btn[aria-expanded=true] span { background: var(--accent); color: var(--surface); }
 .drug-gl { font-size: 12.5px; line-height: 1.4; color: var(--muted); margin-top: 6px; }
 .drug-gl.standalone { margin-top: 10px; }
