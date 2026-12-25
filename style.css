@@ -134,7 +134,7 @@ h2:first-child { margin-top: 4px; }
 .drug:first-child { border-top: 0; }
 .drug-body { padding: 12px 14px; }
 .drug-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; }
-.drug-name { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 700; font-size: 16.5px; line-height: 1.25; }
+.drug-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; min-width: 0; font-weight: 700; font-size: 16.5px; line-height: 1.25; }
 .drug-route { font-size: 14px; color: var(--muted); font-weight: 600; flex: none; }
 .drug-dose { font-size: 14px; color: var(--muted); }
 .drug-result { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 6px; flex-wrap: wrap; }
@@ -248,6 +248,10 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .dlg-field { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 0 12px; height: 50px; }
 .dlg-field input { flex: 1; border: 0; background: none; font-size: 22px; font-weight: 650; outline: none; min-width: 0; }
 .dlg-field span { color: var(--muted); font-weight: 600; }
+.dlg-field[hidden] { display: none; }
+.dlg-field + .dlg-field { margin-top: 8px; }
+.dlg-field .dlg-name { min-width: 72px; color: var(--text); }
+.dlg-field input { text-align: right; }
 .dlg-actions { display: flex; gap: 8px; margin-top: 16px; }
 .dlg-actions button { flex: 1; height: 44px; border-radius: 12px; border: 0; font-weight: 650; cursor: pointer; font-size: 15px; }
 .btn-ghost { background: var(--surface-2); }
@@ -306,9 +310,24 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .eq { white-space: nowrap; }
 .drug-note strong { color: var(--text); font-weight: 700; }
 .drug-warn { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--warn); }
-.gl-btn { width: 44px; height: 44px; margin: -8px -10px -8px auto; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; flex: none; }
-.drug-head:has(.gl-btn) { flex-wrap: nowrap; }
+.drug-tools { display: flex; align-items: center; margin: -8px -10px -8px auto; flex: none; }
+.drug-tools > .drug-dose:last-child { padding: 8px 10px 8px 0; }
+/* Stift an der Konzentration: antippen zum Ändern */
+.conc-tag { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: var(--accent); font-weight: 600; }
+.conc-tag svg { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+.conc-tag.changed { padding: 0 6px; border-radius: 99px; background: var(--accent); color: var(--surface); }
+@media (max-width: 350px) { .conc-tag { gap: 1px; font-weight: 500; letter-spacing: -.02em; } .conc-tag svg { width: 10px; height: 10px; } .conc-tag.changed { padding: 0 4px; } .dose-grid { column-gap: 5px; } }
+.gl-btn { margin-left: -8px; }
+.gl-btn { width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; flex: none; }
+.drug-head:has(.drug-tools > *) { flex-wrap: nowrap; }
 .gl-btn span { width: 22px; height: 22px; border: 1.5px solid var(--accent); border-radius: 50%; color: var(--accent); font: 700 13px/19px var(--font); text-align: center; }
+.gl-btn span.diff { border-color: var(--warn); color: var(--warn); }
+.src { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 13px; line-height: 1.35; }
+.src th, .src td { padding: 5px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--border); color: var(--muted); font-weight: 500; }
+.src th { width: 40%; padding-right: 10px; }
+.src .on th, .src .on td { color: var(--text); font-weight: 650; }
+.src-on { color: var(--accent); white-space: nowrap; }
+.gl-btn[aria-expanded=true] span.diff { background: var(--warn); color: var(--surface); }
 .gl-btn[aria-expanded=true] span { background: var(--accent); color: var(--surface); }
 .drug-gl { font-size: 12.5px; line-height: 1.4; color: var(--muted); margin-top: 6px; }
 .drug-gl.standalone { margin-top: 10px; }
