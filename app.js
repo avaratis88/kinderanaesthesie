@@ -290,17 +290,12 @@ function perfHTML(r, ctx) {
     const [rate, hint] = Array.isArray(x) ? x : [x], s = { rate, conc };
     return `<span class="rate-kg">${de(rate, 3)} ${esc(p.ru)}${hint ? ` <small>${esc(hint)}</small>` : ''}</span><span class="rate-dose">${pumpDose(p, s, ctx.weight)}</span><span class="rate-ml">${fmtMl(pumpMlh(p, s, ctx.weight))} ml/h</span>`;
   }).join('');
-  return `<div class="rate-grid"><span class="dose-head"><strong>Perfusor</strong> pro kg</span><span class="dose-head">bei ${ctx.weight.toLocaleString('de-DE')} kg</span><button class="rate-conc dose-head" data-conc="${r.id}" data-pumpconc aria-label="Perfusor-Konzentration ${fmt(conc)} ${esc(p.cu)} ändern">bei ${fmt(conc)} ${esc(p.cu)}</button>${rows}</div>${r.perfNote ? `<div class="drug-note">${esc(r.perfNote)}</div>` : ''}`;
+  return `<div class="rate-grid"><span class="dose-head"><strong>Perfusor</strong> pro kg</span><span class="dose-head">bei ${ctx.weight.toLocaleString('de-DE')} kg</span><button class="rate-conc dose-head" data-conc="${r.id}" data-pumpconc aria-label="Perfusor-Konzentration ${fmt(conc)} ${esc(p.cu)} ändern">${concTag(conc, p.cu, conc !== p.conc)}</button>${rows}</div>${r.perfNote ? `<div class="drug-note">${esc(r.perfNote)}</div>` : ''}`;
 }
 // Zusatznotizen und Quellen sind eingeklappt (i-Knopf); Sicherheitsrelevantes steht über das Feld warn immer auf der Karte
 const openGl = {};
-// Knopf oben rechts: Konzentration ändern; gefüllt, sobald sie vom Standard abweicht
-function concBtn(d) {
-  const pump = pumpById(d.pump);
-  if (!d.conc && !pump) return '';
-  const changed = d.id in concOverrides || (pump && pumpSt(pump).conc !== pump.conc);
-  return `<button class="conc-btn${changed ? ' changed' : ''}" type="button" data-conc="${d.id}" aria-label="Konzentration ${esc(d.name)} ${esc(d.route)} ändern${changed ? ' (geändert)' : ''}"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg>Konz.</span></button>`;
-}
+// Konzentration mit Stift: antippbar; gefüllt, sobald sie vom Standard abweicht
+const concTag = (conc, unit, changed) => `<span class="conc-tag${changed ? ' changed' : ''}">bei ${fmt(conc)} ${esc(unit)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></span>`;
 function drugHTML(d, ctx) {
   const note = t => t ? `<div class="drug-note">${esc(t)}</div>` : '';
   let r, main, more = '';
@@ -319,7 +314,7 @@ function drugHTML(d, ctx) {
   more += srcHTML(d) + glHTML(d);
   const open = openGl[d.id] === true;
   const btn = more ? `<button class="gl-btn" type="button" data-gl="${d.id}" aria-expanded="${open}" aria-label="Hinweise zu ${esc(d.name)} ${esc(d.route)}${d.src ? ', Quellen weichen ab' : ''}"><span${d.src ? ' class="diff"' : ''}>${d.src ? '≠' : 'i'}</span></button>` : '';
-  return `<div class="drug"><div class="drug-body"><div class="drug-head"><div class="drug-name">${d.iso ? labHTML(d.name, d.iso) : esc(d.name)}<span class="drug-route">${esc(d.route)}</span></div><div class="drug-tools">${concBtn(d)}${btn}</div></div>${main}${d.warn ? `<div class="drug-warn">${esc(d.warn)}</div>` : ''}${more ? `<div class="drug-more" data-glbox="${d.id}"${open ? '' : ' hidden'}>${more}</div>` : ''}</div></div>`;
+  return `<div class="drug"><div class="drug-body"><div class="drug-head"><div class="drug-name">${d.iso ? labHTML(d.name, d.iso) : esc(d.name)}<span class="drug-route">${esc(d.route)}</span></div><div class="drug-tools">${btn}</div></div>${main}${d.warn ? `<div class="drug-warn">${esc(d.warn)}</div>` : ''}${more ? `<div class="drug-more" data-glbox="${d.id}"${open ? '' : ' hidden'}>${more}</div>` : ''}</div></div>`;
 }
 // Dosistext teilen: „15 mg/kg“ | „6-stdl. (max. 1 g)“; bei fixer Dosis bleibt nur der Zusatz
 function splitLabel(r) {
@@ -343,7 +338,7 @@ function doseGrid(r, d, ctx) {
     cols += col(r.abs ? 'Fixe Dosis' : `bei ${ctx.weight.toLocaleString('de-DE')} kg`, amt, amt.length > 9 && d.conc ? `amount long${amt.length > 12 ? ' xlong' : ''}` : 'amount').replace(/<\/div>$/, `${flag}</div>`);
     if (d.conc) {
       const c = concOf(d);
-      cols += `<button class="dose-col drug-ml" data-conc="${d.id}" aria-label="${rng(r.aLo / c, r.aHi / c, fmtMl)} ml bei ${fmt(c)} ${esc(d.cu)}, Konzentration ändern"><span class="dose-head">bei ${fmt(c)} ${esc(d.cu)}</span><span class="dose-val">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml</span></button>`;
+      cols += `<button class="dose-col drug-ml" data-conc="${d.id}" aria-label="${rng(r.aLo / c, r.aHi / c, fmtMl)} ml bei ${fmt(c)} ${esc(d.cu)}, Konzentration ändern"><span class="dose-head">${concTag(c, d.cu, d.id in concOverrides)}</span><span class="dose-val">${rng(r.aLo / c, r.aHi / c, fmtMl)} ml</span></button>`;
     }
   }
   return `<div class="dose-grid">${cols}</div>${info([rest, r.show && r.note].filter(Boolean).join(' · '))}`;
